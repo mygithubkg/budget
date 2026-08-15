@@ -43,14 +43,14 @@ export function MobileHeader({ titleOverride }: MobileHeaderProps) {
             <MaterialIcon name="account_balance_wallet" size={18} />
           </div>
         </Link>
-        <h1 className="text-xl font-bold font-inter tracking-tight text-md-on-surface">
+        <h1 className="text-xl font-semibold font-inter tracking-tight text-md-on-surface">
           {pageTitle}
         </h1>
       </div>
 
       {/* Right: User Avatar Circle */}
       <Link href="/settings" className="flex items-center gap-2 active:scale-95 transition-transform">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-xs font-bold font-inter text-md-on-surface ring-1 ring-md-outline/30 shadow-inner">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-xs font-semibold font-inter text-md-on-surface ring-1 ring-md-outline/30 shadow-inner">
           {initials}
         </div>
       </Link>

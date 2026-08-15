@@ -41,7 +41,7 @@ export function MobileRecentEntries({
     <div className="space-y-3">
       {/* ── Section Header ── */}
       <div className="flex items-center justify-between px-1">
-        <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
+        <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
           Recent Entries
         </h3>
         <Link

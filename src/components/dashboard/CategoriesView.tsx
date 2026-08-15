@@ -114,7 +114,7 @@ export function CategoriesView() {
       const data = payload[0].payload;
       return (
         <div className="rounded-lg border border-fiber-line bg-card-bg p-2.5 shadow-md text-xs font-mono">
-          <p className="font-bold text-ink-text pb-1">{data.name}</p>
+          <p className="font-semibold text-ink-text pb-1">{data.name}</p>
           <p className="text-stamp-red">{formatCurrency(data.amount, currency)}</p>
           <p className="text-muted-text">{data.percentage}% of total spend</p>
         </div>
@@ -171,7 +171,7 @@ export function CategoriesView() {
         {/* Total Metric */}
         <div className="font-mono text-xs text-muted-text">
           <span>Total Outflow: </span>
-          <span className="font-bold text-ink-text text-sm">
+          <span className="font-semibold text-ink-text text-sm">
             {formatCurrency(totalExpense, currency)}
           </span>
         </div>
@@ -193,7 +193,7 @@ export function CategoriesView() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Donut Chart & Category Distribution */}
           <div className="lg:col-span-5 rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-4">
-            <h2 className="font-display text-base font-bold text-ink-text flex items-center gap-2 border-b border-fiber-line pb-2.5">
+            <h2 className="font-display text-base font-light text-ink-text flex items-center gap-2 border-b border-fiber-line pb-2.5">
               <PieIcon className="h-4 w-4 text-stamp-red" />
               Allocation Share
             </h2>
@@ -254,7 +254,7 @@ export function CategoriesView() {
                         backgroundColor: CATEGORICAL_PALETTE[idx % CATEGORICAL_PALETTE.length],
                       }}
                     />
-                    <span className="font-bold text-ink-text">{cat.name}</span>
+                    <span className="font-semibold text-ink-text">{cat.name}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span>{formatCurrency(cat.amount, currency)}</span>
@@ -268,7 +268,7 @@ export function CategoriesView() {
           {/* Category Ruled List / Drilldown */}
           <div className="lg:col-span-7 rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
-              <h2 className="font-display text-base font-bold text-ink-text flex items-center gap-2">
+              <h2 className="font-display text-base font-light text-ink-text flex items-center gap-2">
                 <Layers className="h-4 w-4 text-stamp-red" />
                 {selectedCategoryName ? `${selectedCategoryName} Entries` : "Category Breakdown"}
               </h2>
@@ -292,12 +292,12 @@ export function CategoriesView() {
                     className="flex items-center justify-between p-2.5 rounded-lg border border-fiber-line/80 bg-paper-bg"
                   >
                     <div className="space-y-0.5">
-                      <p className="font-bold text-ink-text">{tx.description}</p>
+                      <p className="font-semibold text-ink-text">{tx.description}</p>
                       <span className="text-[10px] text-muted-text">
                         {format(tx.date instanceof Date ? tx.date : new Date(tx.date as any), "yyyy-MM-dd")}
                       </span>
                     </div>
-                    <span className="font-bold text-stamp-red">
+                    <span className="font-semibold text-stamp-red">
                       {formatCurrency(tx.userShare ?? tx.amount, currency)}
                     </span>
                   </div>
@@ -322,7 +322,7 @@ export function CategoriesView() {
                         onClick={() => setSelectedCategoryName(cat.name)}
                         className="hover:bg-paper-bg/50 cursor-pointer transition-colors"
                       >
-                        <td className="py-2.5 font-bold text-ink-text flex items-center gap-2">
+                        <td className="py-2.5 font-semibold text-ink-text flex items-center gap-2">
                           <span
                             className="h-2 w-2 rounded-full"
                             style={{
@@ -332,7 +332,7 @@ export function CategoriesView() {
                           {cat.name}
                         </td>
                         <td className="py-2.5 text-center text-muted-text">{cat.count}</td>
-                        <td className="py-2.5 text-right font-bold">
+                        <td className="py-2.5 text-right font-semibold">
                           {formatCurrency(cat.amount, currency)}
                         </td>
                         <td className="py-2.5 text-right text-muted-text">{cat.percentage}%</td>

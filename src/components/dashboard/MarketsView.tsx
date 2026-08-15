@@ -110,7 +110,7 @@ function QuoteCard({ quote, icon }: QuoteCardProps) {
         <div className="flex items-center gap-2">
           {icon}
           <div>
-            <h3 className="font-display text-sm sm:text-base font-bold text-ink-text leading-tight">
+            <h3 className="font-display text-sm sm:text-base font-light text-ink-text leading-tight">
               {quote.name}
             </h3>
             <div className="flex items-center gap-1.5 mt-0.5">
@@ -205,7 +205,7 @@ function NewsCard({ article }: { article: MarketNewsArticle }) {
           </div>
         </div>
 
-        <h4 className="font-display text-sm sm:text-base font-bold text-ink-text group-hover:text-stamp-red transition-colors leading-snug line-clamp-2">
+        <h4 className="font-display text-sm sm:text-base font-light text-ink-text group-hover:text-stamp-red transition-colors leading-snug line-clamp-2">
           {article.headline}
         </h4>
 
@@ -287,7 +287,7 @@ export function MarketsView() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Globe2 className="h-4 w-4 text-stamp-red" />
-            <h2 className="font-display text-base sm:text-lg font-bold text-ink-text">
+            <h2 className="font-display text-base sm:text-lg font-light text-ink-text">
               Global Markets &amp; Commodities
             </h2>
           </div>
@@ -352,7 +352,7 @@ export function MarketsView() {
       <div>
         <div className="flex items-center gap-2 mb-3 px-1">
           <Landmark className="h-4 w-4 text-stamp-red" />
-          <h3 className="font-display text-sm font-bold uppercase tracking-wider text-ink-text">
+          <h3 className="font-display text-sm font-light uppercase tracking-wider text-ink-text">
             Key Equity Indices
           </h3>
         </div>
@@ -383,7 +383,7 @@ export function MarketsView() {
       <div>
         <div className="flex items-center gap-2 mb-3 px-1">
           <Coins className="h-4 w-4 text-stamp-red" />
-          <h3 className="font-display text-sm font-bold uppercase tracking-wider text-ink-text">
+          <h3 className="font-display text-sm font-light uppercase tracking-wider text-ink-text">
             Commodity Futures
           </h3>
         </div>
@@ -415,7 +415,7 @@ export function MarketsView() {
         <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-2">
             <Newspaper className="h-4 w-4 text-stamp-red" />
-            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-ink-text">
+            <h3 className="font-display text-sm font-light uppercase tracking-wider text-ink-text">
               Top Finance Stories
             </h3>
           </div>
@@ -435,7 +435,7 @@ export function MarketsView() {
       <div className="flex items-start gap-2.5 rounded-xl border border-fiber-line/70 bg-card-bg/60 p-3.5 text-[11px] font-mono text-muted-text">
         <Info className="h-4 w-4 shrink-0 text-muted-text/80 mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="text-ink-text font-bold">Informational Notice:</strong> Market indices and commodity quotes are delayed by at least 15 minutes and aggregated from free public market endpoints. All information and news content are provided solely for personal convenience and budgeting context, not as financial or investment advice.
+          <strong className="text-ink-text font-semibold">Informational Notice:</strong> Market indices and commodity quotes are delayed by at least 15 minutes and aggregated from free public market endpoints. All information and news content are provided solely for personal convenience and budgeting context, not as financial or investment advice.
         </p>
       </div>
     </div>

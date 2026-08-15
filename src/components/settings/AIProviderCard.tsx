@@ -189,7 +189,7 @@ export function AIProviderCard() {
       <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-stamp-red" />
-          <h2 className="font-display text-base font-bold text-ink-text">
+          <h2 className="font-display text-base font-light text-ink-text">
             AI Provider (Bring Your Own Key)
           </h2>
         </div>
@@ -274,7 +274,7 @@ export function AIProviderCard() {
                   : "border-fiber-line bg-paper-bg hover:bg-card-bg"
               }`}
             >
-              <div className="text-xs font-bold font-display text-ink-text">FinChat Default</div>
+              <div className="text-xs font-light font-display text-ink-text">FinChat Default</div>
               <div className="text-[11px] font-sans text-muted-text mt-0.5">
                 Zero setup required. Ready out-of-the-box.
               </div>
@@ -289,7 +289,7 @@ export function AIProviderCard() {
                   : "border-fiber-line bg-paper-bg hover:bg-card-bg"
               }`}
             >
-              <div className="text-xs font-bold font-display text-ink-text">Custom API Key</div>
+              <div className="text-xs font-light font-display text-ink-text">Custom API Key</div>
               <div className="text-[11px] font-sans text-muted-text mt-0.5">
                 Use your Groq, Gemini, or Claude key.
               </div>

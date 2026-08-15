@@ -181,7 +181,7 @@ function SettingsContent() {
         <div className="flex items-center justify-between px-4 py-3 rounded-2xl border border-outline-variant/40 bg-surface-container text-xs font-jetbrains-mono text-on-surface-variant">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="font-bold text-on-surface uppercase tracking-wider">
+            <span className="font-semibold text-on-surface uppercase tracking-wider">
               {currentTabInfo.label}
             </span>
           </div>
@@ -203,7 +203,7 @@ function SettingsContent() {
               <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
                 <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
                   <User className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-bold text-on-surface">
+                  <h2 className="font-display text-base font-light text-on-surface">
                     Bookkeeper Identity
                   </h2>
                 </div>
@@ -215,7 +215,7 @@ function SettingsContent() {
 
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-on-surface text-base">
+                      <h3 className="font-semibold text-on-surface text-base">
                         {userProfile?.displayName || "Account Holder"}
                       </h3>
                       <span className="text-[10px] font-jetbrains-mono uppercase text-on-surface-variant px-2 py-0.5 border border-outline-variant/40 rounded-full bg-surface-container-low">
@@ -235,7 +235,7 @@ function SettingsContent() {
               <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
                 <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
                   <Coins className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-bold text-on-surface">
+                  <h2 className="font-display text-base font-light text-on-surface">
                     Register Currency
                   </h2>
                 </div>
@@ -269,7 +269,7 @@ function SettingsContent() {
               <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
                 <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
                   <Palette className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-bold text-on-surface">
+                  <h2 className="font-display text-base font-light text-on-surface">
                     Ledger Surface &amp; Ambient Theme
                   </h2>
                 </div>
@@ -324,7 +324,7 @@ function SettingsContent() {
               <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
                 <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
                   <Smartphone className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-bold text-on-surface">
+                  <h2 className="font-display text-base font-light text-on-surface">
                     Application &amp; Offline Register
                   </h2>
                 </div>
@@ -342,7 +342,7 @@ function SettingsContent() {
               <div className="rounded-3xl border border-error/30 bg-surface-container p-6 desktop-card-hover space-y-4">
                 <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
                   <LogOut className="h-4 w-4 text-error" />
-                  <h2 className="font-display text-base font-bold text-error">
+                  <h2 className="font-display text-base font-light text-error">
                     Session
                   </h2>
                 </div>
@@ -391,7 +391,7 @@ function SettingsContent() {
                 <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
                   <div className="flex items-center gap-2.5">
                     <UploadCloud className="h-4 w-4 text-primary" />
-                    <h2 className="font-display text-base font-bold text-on-surface">
+                    <h2 className="font-display text-base font-light text-on-surface">
                       Import Historical Records (.xlsx, .csv, .docx)
                     </h2>
                   </div>

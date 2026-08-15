@@ -327,7 +327,7 @@ export default function DashboardPage() {
             <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container overflow-hidden desktop-card-hover">
               <div className="p-5 border-b border-outline-variant/40 flex items-center justify-between">
                 <div>
-                  <h2 className="font-display text-base font-bold text-on-surface">
+                  <h2 className="font-display text-base font-light text-on-surface">
                     Recent Ledger Entries
                   </h2>
                   <p className="text-xs text-on-surface-variant mt-0.5">
@@ -385,7 +385,7 @@ export default function DashboardPage() {
                             <td className="py-3.5 px-5 text-on-surface-variant whitespace-nowrap">
                               {format(dateObj, "yyyy-MM-dd")}
                             </td>
-                            <td className="py-3.5 px-5 font-semibold text-on-surface font-sans">
+                            <td className="py-3.5 px-5 font-medium text-on-surface font-sans">
                               {t.description}
                               {t.splits && t.splits.length > 0 && (
                                 <span className="ml-2 text-[10px] font-jetbrains-mono font-medium text-primary border border-primary/30 px-2 py-0.5 rounded-full bg-primary/10">

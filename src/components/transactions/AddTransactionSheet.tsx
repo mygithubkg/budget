@@ -143,7 +143,7 @@ export function AddTransactionSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="sm:max-w-lg overflow-y-auto bg-card-bg border-l border-fiber-line text-ink-text p-6">
         <SheetHeader className="pb-4 border-b border-fiber-line">
-          <SheetTitle className="font-display text-xl font-bold text-ink-text flex items-center gap-2">
+          <SheetTitle className="font-display text-xl font-light text-ink-text flex items-center gap-2">
             <span>Manual Register Entry</span>
           </SheetTitle>
           <SheetDescription className="text-xs font-mono text-muted-text">

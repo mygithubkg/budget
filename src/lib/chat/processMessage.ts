@@ -548,11 +548,14 @@ export function extractMultiExpenseItems(
     if (!itemDesc) itemDesc = "Expense";
     itemDesc = itemDesc.charAt(0).toUpperCase() + itemDesc.slice(1);
 
+    const clauseLower = clause.toLowerCase();
+
     const isIncome = /salary|credited|freelance|bonus|received/i.test(clauseLower);
     const isTransfer = /savings|emergency fund|transfer|minimum balance|fixed deposit|fd|recurring deposit|rd|invested in|mutual fund|sip/i.test(
       clauseLower
     );
 
+    let itemCat = "General";
     if (
       /mattress|furniture|bed|pillow|table|chair|clothes|shopping|shoes|shirt|pant|phone|laptop|cable|amazon|flipkart/i.test(
         clauseLower
@@ -643,6 +646,7 @@ export function heuristicFallbackIntentRouter(
       return formatFallbackResponse("log_transaction", null, [
         {
           type: "expense",
+          nature: "spend",
           totalAmount: amount,
           userShare: amount - half,
           description: `Coffee with ${friendName}`,
@@ -661,6 +665,7 @@ export function heuristicFallbackIntentRouter(
       return formatFallbackResponse("log_transaction", null, [
         {
           type: "expense",
+          nature: "spend",
           totalAmount: amount,
           userShare: Math.max(0, amount - friendAmt),
           description: `Coffee with ${friendName}`,
@@ -677,6 +682,7 @@ export function heuristicFallbackIntentRouter(
       return formatFallbackResponse("log_transaction", null, [
         {
           type: "expense",
+          nature: "spend",
           totalAmount: amount,
           userShare: amount,
           description: `Coffee with ${friendName}`,
@@ -764,6 +770,7 @@ export function heuristicFallbackIntentRouter(
       return formatFallbackResponse("log_transaction", null, [
         {
           type: "expense",
+          nature: "spend",
           totalAmount: debtAmount,
           userShare: isUserOwes ? debtAmount : 0,
           description: desc,
@@ -799,6 +806,7 @@ export function heuristicFallbackIntentRouter(
     return formatFallbackResponse("log_transaction", null, [
       {
         type: isIncome ? "income" : "expense",
+        nature: isIncome ? "income" : "spend",
         totalAmount,
         userShare: totalAmount,
         description:

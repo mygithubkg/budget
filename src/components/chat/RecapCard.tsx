@@ -42,7 +42,7 @@ export function RecapCard({ content, recapData, currency = "INR" }: RecapCardPro
           <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-stamp-red/10 text-stamp-red">
             <Sparkles className="h-3.5 w-3.5" />
           </div>
-          <span className="font-display font-bold text-sm tracking-tight text-ink-text">
+          <span className="font-display font-light text-sm tracking-tight text-ink-text">
             {periodLabel}
           </span>
         </div>
@@ -61,13 +61,13 @@ export function RecapCard({ content, recapData, currency = "INR" }: RecapCardPro
         <div className="rounded-lg border border-fiber-line bg-paper-bg p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-center font-mono">
           <div className="space-y-0.5">
             <span className="text-[10px] text-muted-text uppercase">Total Spend</span>
-            <p className="font-bold text-ink-text text-xs sm:text-sm">
+            <p className="font-semibold text-ink-text text-xs sm:text-sm">
               {formatCurrency(stats.totalExpense, currency)}
             </p>
           </div>
           <div className="space-y-0.5">
             <span className="text-[10px] text-muted-text uppercase">Projected</span>
-            <p className="font-bold text-stamp-red text-xs sm:text-sm">
+            <p className="font-semibold text-stamp-red text-xs sm:text-sm">
               {formatCurrency(projection.projectedTotal, currency)}
             </p>
           </div>
@@ -95,7 +95,7 @@ export function RecapCard({ content, recapData, currency = "INR" }: RecapCardPro
             <div className="flex items-start gap-2 text-xs text-muted-text bg-card-bg border border-fiber-line/80 rounded-lg p-2.5">
               <TrendingUp className="h-4 w-4 text-thrive-green shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-ink-text">{topPattern.title}: </span>
+                <span className="font-semibold text-ink-text">{topPattern.title}: </span>
                 <span>{topPattern.narrative}</span>
               </div>
             </div>
@@ -104,7 +104,7 @@ export function RecapCard({ content, recapData, currency = "INR" }: RecapCardPro
             <div className="flex items-start gap-2 text-xs text-muted-text bg-card-bg border border-fiber-line/80 rounded-lg p-2.5">
               <Lightbulb className="h-4 w-4 text-thrive-green shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-ink-text">{topOpportunity.title}: </span>
+                <span className="font-semibold text-ink-text">{topOpportunity.title}: </span>
                 <span>{topOpportunity.narrative}</span>
               </div>
             </div>

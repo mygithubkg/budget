@@ -59,7 +59,7 @@ export default function JoinGroupPage() {
           <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-full bg-stamp-red/10 text-stamp-red">
             <Compass className="h-6 w-6" />
           </div>
-          <h1 className="font-display text-lg font-bold text-ink-text">
+          <h1 className="font-display text-lg font-light text-ink-text">
             Join Group Trip Ledger
           </h1>
           <p className="text-xs text-muted-text">
@@ -84,7 +84,7 @@ export default function JoinGroupPage() {
             <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-full bg-thrive-green/10 text-thrive-green">
               <CheckCircle2 className="h-6 w-6" />
             </div>
-            <h1 className="font-display text-lg font-bold text-ink-text">
+            <h1 className="font-display text-lg font-light text-ink-text">
               You&apos;re in!
             </h1>
             <p className="text-xs text-muted-text">
@@ -105,7 +105,7 @@ export default function JoinGroupPage() {
             <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-full bg-stamp-red/10 text-stamp-red">
               <Compass className="h-6 w-6" />
             </div>
-            <h1 className="font-display text-lg font-bold text-ink-text">
+            <h1 className="font-display text-lg font-light text-ink-text">
               Joining Group Ledger...
             </h1>
             <p className="text-xs text-muted-text font-mono">

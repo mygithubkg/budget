@@ -289,7 +289,7 @@ export default function GroupDetailsPage() {
               <Compass className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-ink-text">
+              <h1 className="font-display text-2xl font-light tracking-tight text-ink-text">
                 {group.name}
               </h1>
               <p className="text-xs font-sans text-muted-text">
@@ -312,7 +312,7 @@ export default function GroupDetailsPage() {
                   </span>
                 )}
                 {m.id === user?.uid && (
-                  <span className="text-[9px] uppercase px-1 rounded-[2px] bg-stamp-red/10 text-stamp-red font-bold">
+                  <span className="text-[9px] uppercase px-1 rounded-[2px] bg-stamp-red/10 text-stamp-red font-semibold">
                     you
                   </span>
                 )}
@@ -413,7 +413,7 @@ export default function GroupDetailsPage() {
         <div className="rounded-xl border border-fiber-line bg-card-bg shadow-xs overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-fiber-line flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-bold text-ink-text">
+              <h2 className="font-display text-base font-light text-ink-text">
                 Itemized Group Expenses &amp; Settlements
               </h2>
               <p className="text-xs text-muted-text">
@@ -454,7 +454,7 @@ export default function GroupDetailsPage() {
                         <td className="py-3 px-4 text-muted-text whitespace-nowrap">
                           {format(txDate, "yyyy-MM-dd")}
                         </td>
-                        <td className="py-3 px-4 font-bold text-ink-text">
+                        <td className="py-3 px-4 font-semibold text-ink-text">
                           {tx.description}
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {tx.splits.map((s, sIdx) => {
@@ -478,7 +478,7 @@ export default function GroupDetailsPage() {
                             {tx.category || "General"}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-right font-bold text-ink-text whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-semibold text-ink-text whitespace-nowrap">
                           {formatCurrency(tx.totalAmount, currency)}
                         </td>
                       </tr>
@@ -498,7 +498,7 @@ export default function GroupDetailsPage() {
                         <td className="py-3 px-4 text-muted-text whitespace-nowrap">
                           {format(stDate, "yyyy-MM-dd")}
                         </td>
-                        <td className="py-3 px-4 font-bold text-stamp-red" colSpan={2}>
+                        <td className="py-3 px-4 font-semibold text-stamp-red" colSpan={2}>
                           Settlement: {fromName} paid {toName}
                         </td>
                         <td className="py-3 px-4">
@@ -506,7 +506,7 @@ export default function GroupDetailsPage() {
                             Settlement
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-right font-bold text-thrive-green whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-semibold text-thrive-green whitespace-nowrap">
                           ✓ {formatCurrency(st.amount, currency)}
                         </td>
                       </tr>
@@ -526,7 +526,7 @@ export default function GroupDetailsPage() {
             <div className="flex items-center gap-2 border-b border-fiber-line pb-3">
               <Sparkles className="h-5 w-5 text-stamp-red" />
               <div>
-                <h3 className="font-display text-base font-bold text-ink-text">
+                <h3 className="font-display text-base font-light text-ink-text">
                   AI Group Trip Logger
                 </h3>
                 <p className="text-xs text-muted-text">
@@ -597,23 +597,23 @@ export default function GroupDetailsPage() {
                 <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                   <div>
                     <span className="text-muted-text text-[10px] uppercase">Description:</span>
-                    <p className="font-bold text-ink-text">{pendingAiTransaction.description}</p>
+                    <p className="font-semibold text-ink-text">{pendingAiTransaction.description}</p>
                   </div>
                   <div>
                     <span className="text-muted-text text-[10px] uppercase">Total Amount:</span>
-                    <p className="font-bold text-thrive-green">
+                    <p className="font-semibold text-thrive-green">
                       {formatCurrency(pendingAiTransaction.totalAmount, currency)}
                     </p>
                   </div>
                   <div>
                     <span className="text-muted-text text-[10px] uppercase">Paid By:</span>
-                    <p className="font-bold text-ink-text">
+                    <p className="font-semibold text-ink-text">
                       {members.find((m) => m.id === pendingAiTransaction.paidBy)?.name || "Member"}
                     </p>
                   </div>
                   <div>
                     <span className="text-muted-text text-[10px] uppercase">Category:</span>
-                    <p className="font-bold text-ink-text">{pendingAiTransaction.category}</p>
+                    <p className="font-semibold text-ink-text">{pendingAiTransaction.category}</p>
                   </div>
                 </div>
 
@@ -665,7 +665,7 @@ export default function GroupDetailsPage() {
           <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between border-b border-fiber-line pb-3">
               <div>
-                <h2 className="font-display text-base font-bold text-ink-text">
+                <h2 className="font-display text-base font-light text-ink-text">
                   Member Balances
                 </h2>
                 <p className="text-xs text-muted-text">
@@ -687,7 +687,7 @@ export default function GroupDetailsPage() {
                 <tbody className="divide-y divide-fiber-line/60">
                   {balances.map((b) => (
                     <tr key={b.memberRef} className="hover:bg-paper-bg/40 transition-colors">
-                      <td className="py-3 px-4 font-bold text-ink-text flex items-center gap-1.5">
+                      <td className="py-3 px-4 font-semibold text-ink-text flex items-center gap-1.5">
                         <span>{b.name}</span>
                         {b.isGhost && (
                           <span className="text-[9px] font-normal uppercase px-1 rounded-[2px] bg-fiber-line text-muted-text">
@@ -695,7 +695,7 @@ export default function GroupDetailsPage() {
                           </span>
                         )}
                         {b.memberRef === user?.uid && (
-                          <span className="text-[9px] font-normal uppercase px-1 rounded-[2px] bg-stamp-red/10 text-stamp-red font-bold">
+                          <span className="text-[9px] font-normal uppercase px-1 rounded-[2px] bg-stamp-red/10 text-stamp-red font-semibold">
                             you
                           </span>
                         )}
@@ -729,7 +729,7 @@ export default function GroupDetailsPage() {
           <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-fiber-line pb-3">
               <div>
-                <h2 className="font-display text-base font-bold text-ink-text flex items-center gap-2">
+                <h2 className="font-display text-base font-light text-ink-text flex items-center gap-2">
                   <HandCoins className="h-4 w-4 text-stamp-red" />
                   <span>Minimum Settlement Plan (Debt Simplification)</span>
                 </h2>
@@ -750,7 +750,7 @@ export default function GroupDetailsPage() {
             {simplifiedDebts.length === 0 ? (
               <div className="py-8 text-center text-xs font-mono text-thrive-green space-y-1">
                 <Check className="h-6 w-6 mx-auto mb-1 text-thrive-green" />
-                <p className="font-bold">All group debts are completely settled!</p>
+                <p className="font-semibold">All group debts are completely settled!</p>
                 <p className="text-muted-text text-[11px]">No pending payments between members.</p>
               </div>
             ) : (
@@ -761,9 +761,9 @@ export default function GroupDetailsPage() {
                     className="flex items-center justify-between p-3.5 rounded-lg border border-fiber-line bg-paper-bg/60"
                   >
                     <div className="flex items-center gap-2 font-mono text-xs">
-                      <span className="font-bold text-stamp-red">{payment.fromName}</span>
+                      <span className="font-semibold text-stamp-red">{payment.fromName}</span>
                       <ArrowRight className="h-3.5 w-3.5 text-muted-text" />
-                      <span className="font-bold text-thrive-green">{payment.toName}</span>
+                      <span className="font-semibold text-thrive-green">{payment.toName}</span>
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -793,7 +793,7 @@ export default function GroupDetailsPage() {
             <div className="flex items-center justify-between border-b border-fiber-line pb-3">
               <div className="flex items-center gap-2">
                 <Share2 className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-bold text-ink-text">
+                <h3 className="font-display text-base font-light text-ink-text">
                   Invite to {group.name}
                 </h3>
               </div>
@@ -857,7 +857,7 @@ export default function GroupDetailsPage() {
             <div className="flex items-center justify-between border-b border-fiber-line pb-3">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-bold text-ink-text">
+                <h3 className="font-display text-base font-light text-ink-text">
                   Add Member
                 </h3>
               </div>
@@ -916,7 +916,7 @@ export default function GroupDetailsPage() {
             <div className="flex items-center justify-between border-b border-fiber-line pb-3">
               <div className="flex items-center gap-2">
                 <Receipt className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-bold text-ink-text">
+                <h3 className="font-display text-base font-light text-ink-text">
                   Record Group Expense
                 </h3>
               </div>
@@ -931,7 +931,7 @@ export default function GroupDetailsPage() {
 
             <form onSubmit={handleAddExpense} className="space-y-3 font-mono text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-muted-text">
+                <label className="text-[10px] uppercase font-semibold text-muted-text">
                   Description
                 </label>
                 <input
@@ -946,7 +946,7 @@ export default function GroupDetailsPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-muted-text">
+                  <label className="text-[10px] uppercase font-semibold text-muted-text">
                     Total Amount ({currency})
                   </label>
                   <input
@@ -961,7 +961,7 @@ export default function GroupDetailsPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-muted-text">
+                  <label className="text-[10px] uppercase font-semibold text-muted-text">
                     Category
                   </label>
                   <input
@@ -975,7 +975,7 @@ export default function GroupDetailsPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-muted-text">
+                <label className="text-[10px] uppercase font-semibold text-muted-text">
                   Paid By
                 </label>
                 <select
@@ -1006,7 +1006,7 @@ export default function GroupDetailsPage() {
                 <button
                   type="submit"
                   disabled={addTransactionMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 font-bold uppercase tracking-wider text-[#FFFFFF]"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 font-semibold uppercase tracking-wider text-[#FFFFFF]"
                 >
                   {addTransactionMutation.isPending && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1026,7 +1026,7 @@ export default function GroupDetailsPage() {
             <div className="flex items-center justify-between border-b border-fiber-line pb-3">
               <div className="flex items-center gap-2">
                 <HandCoins className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-bold text-ink-text">
+                <h3 className="font-display text-base font-light text-ink-text">
                   Record Settlement Payment
                 </h3>
               </div>
@@ -1042,7 +1042,7 @@ export default function GroupDetailsPage() {
             <form onSubmit={handleRecordSettlement} className="space-y-3 font-mono text-xs">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-muted-text">
+                  <label className="text-[10px] uppercase font-semibold text-muted-text">
                     Who Paid (Sender)
                   </label>
                   <select
@@ -1059,7 +1059,7 @@ export default function GroupDetailsPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-muted-text">
+                  <label className="text-[10px] uppercase font-semibold text-muted-text">
                     To Whom (Receiver)
                   </label>
                   <select
@@ -1077,7 +1077,7 @@ export default function GroupDetailsPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-muted-text">
+                <label className="text-[10px] uppercase font-semibold text-muted-text">
                   Settlement Amount ({currency})
                 </label>
                 <input
@@ -1102,7 +1102,7 @@ export default function GroupDetailsPage() {
                 <button
                   type="submit"
                   disabled={addSettlementMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 font-bold uppercase tracking-wider text-[#FFFFFF]"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 font-semibold uppercase tracking-wider text-[#FFFFFF]"
                 >
                   {addSettlementMutation.isPending && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

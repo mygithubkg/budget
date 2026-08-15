@@ -228,7 +228,7 @@ export function ShareStatementModal({
               <Share2 className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-display sm:font-inter text-base font-bold text-ink-text dark:text-white">
+              <h3 className="font-display sm:font-inter text-base font-light text-ink-text dark:text-white">
                 Share Statement with {friend.name}
               </h3>
               <p className="text-[11px] font-mono text-muted-text">
@@ -303,7 +303,7 @@ export function ShareStatementModal({
             type="button"
             disabled={isLoading}
             onClick={handleWhatsAppShare}
-            className="w-full h-11 rounded-full bg-[#25D366] hover:bg-[#20BD5A] disabled:opacity-50 disabled:cursor-not-allowed active:scale-98 text-white font-bold text-xs font-inter flex items-center justify-center gap-2 shadow-lg shadow-[#25D366]/20 transition-all"
+            className="w-full h-11 rounded-full bg-[#25D366] hover:bg-[#20BD5A] disabled:opacity-50 disabled:cursor-not-allowed active:scale-98 text-white font-semibold text-xs font-inter flex items-center justify-center gap-2 shadow-lg shadow-[#25D366]/20 transition-all"
           >
             <MessageCircle className="h-4 w-4" />
             <span>{isLoading ? "Preparing Statement..." : "Send on WhatsApp"}</span>

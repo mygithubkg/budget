@@ -139,7 +139,7 @@ export default function AIAnalysisPage() {
       const point: ProjectionPoint = payload[0].payload;
       return (
         <div className="rounded-lg border border-fiber-line bg-card-bg p-2.5 shadow-md text-xs font-mono">
-          <p className="font-bold text-ink-text pb-1">Day {point.day} ({point.dateStr})</p>
+          <p className="font-semibold text-ink-text pb-1">Day {point.day} ({point.dateStr})</p>
           {point.actualSpend !== undefined && (
             <p className="text-stamp-red">
               Actual Spend: {formatCurrency(point.actualSpend, currency)}
@@ -159,14 +159,14 @@ export default function AIAnalysisPage() {
       const item = payload[0].payload;
       return (
         <div className="rounded-lg border border-fiber-line bg-card-bg p-2.5 shadow-md text-xs font-mono">
-          <p className="font-bold text-ink-text pb-1">{item.dayName} Pattern</p>
+          <p className="font-semibold text-ink-text pb-1">{item.dayName} Pattern</p>
           <p className="text-stamp-red">Daily Avg: {formatCurrency(item.avgSpend, currency)}</p>
           <p className="text-muted-text">90-Day Total: {formatCurrency(item.totalSpend, currency)}</p>
           {item.isOutlierHigh && (
-            <p className="text-stamp-red font-bold pt-1">⚡ Peak High Spending Day</p>
+            <p className="text-stamp-red font-semibold pt-1">⚡ Peak High Spending Day</p>
           )}
           {item.isOutlierLow && (
-            <p className="text-thrive-green font-bold pt-1">🌱 Low Expense Day</p>
+            <p className="text-thrive-green font-semibold pt-1">🌱 Low Expense Day</p>
           )}
         </div>
       );
@@ -299,7 +299,7 @@ export default function AIAnalysisPage() {
             <div className="h-12 w-12 mx-auto rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
               <Calendar className="h-6 w-6" />
             </div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-lg font-light text-on-surface">
               No Transactions in Selected Period
             </h2>
             <p className="text-xs font-sans text-on-surface-variant max-w-md mx-auto">
@@ -316,7 +316,7 @@ export default function AIAnalysisPage() {
                 <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-3">
                   <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
                     <Sparkles className="h-4 w-4 text-primary" />
-                    <h2 className="font-display text-base font-bold text-on-surface">
+                    <h2 className="font-display text-base font-light text-on-surface">
                       Analyst Executive Summary
                     </h2>
                   </div>
@@ -338,7 +338,7 @@ export default function AIAnalysisPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/40 pb-3">
                     <div className="flex items-center gap-2">
                       <TrendingUp className="h-4 w-4 text-primary" />
-                      <h2 className="font-display text-base font-bold text-on-surface">
+                      <h2 className="font-display text-base font-light text-on-surface">
                         Cumulative Spend Trajectory
                       </h2>
                     </div>
@@ -351,7 +351,7 @@ export default function AIAnalysisPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-jetbrains-mono">
                     <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3 space-y-1">
                       <span className="text-[10px] text-on-surface-variant uppercase font-semibold">Actual Spend</span>
-                      <p className="font-bold text-on-surface text-sm">
+                      <p className="font-semibold text-on-surface text-sm">
                         {stats.totalExpenseFormatted || formatCurrency(stats.totalExpense, currency)}
                       </p>
                       <span className="text-[10px] text-on-surface-variant block">
@@ -361,7 +361,7 @@ export default function AIAnalysisPage() {
 
                     <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3 space-y-1">
                       <span className="text-[10px] text-on-surface-variant uppercase font-semibold">Projected</span>
-                      <p className="font-bold text-error text-sm">
+                      <p className="font-semibold text-error text-sm">
                         {stats.projectedMonthEndExpenseFormatted || formatCurrency(stats.projectedMonthEndExpense, currency)}
                       </p>
                       <span className="text-[10px] text-on-surface-variant block">Blended pace</span>
@@ -369,7 +369,7 @@ export default function AIAnalysisPage() {
 
                     <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3 space-y-1">
                       <span className="text-[10px] text-on-surface-variant uppercase font-semibold">Baseline Delta</span>
-                      <div className="flex items-center gap-1 font-bold text-sm">
+                      <div className="flex items-center gap-1 font-semibold text-sm">
                         {stats.projectedDiffPercentage >= 0 ? (
                           <ArrowUpRight
                             className={`h-4 w-4 ${
@@ -484,7 +484,7 @@ export default function AIAnalysisPage() {
                   <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-primary" />
-                      <h2 className="font-display text-base font-bold text-on-surface">
+                      <h2 className="font-display text-base font-light text-on-surface">
                         Weekday Pattern (90d)
                       </h2>
                     </div>
@@ -530,7 +530,7 @@ export default function AIAnalysisPage() {
                 <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
                   <div className="flex items-center gap-2 border-b border-outline-variant/40 pb-3">
                     <Lightbulb className="h-4 w-4 text-emerald-500" />
-                    <h2 className="font-display text-base font-bold text-on-surface">
+                    <h2 className="font-display text-base font-light text-on-surface">
                       Observed Spending Patterns
                     </h2>
                   </div>
@@ -541,7 +541,7 @@ export default function AIAnalysisPage() {
                         key={idx}
                         className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3.5 space-y-1"
                       >
-                        <h3 className="font-bold font-display text-xs text-on-surface flex items-center gap-1.5">
+                        <h3 className="font-light font-display text-xs text-on-surface flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                           {pattern.title}
                         </h3>
@@ -558,7 +558,7 @@ export default function AIAnalysisPage() {
                   <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
                     <div className="flex items-center gap-2 border-b border-outline-variant/40 pb-3">
                       <Layers className="h-4 w-4 text-primary" />
-                      <h2 className="font-display text-base font-bold text-on-surface">
+                      <h2 className="font-display text-base font-light text-on-surface">
                         Actionable Opportunities
                       </h2>
                     </div>
@@ -570,7 +570,7 @@ export default function AIAnalysisPage() {
                           className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3.5 space-y-1"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-xs text-on-surface flex items-center gap-1.5">
+                            <span className="font-semibold text-xs text-on-surface flex items-center gap-1.5">
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                               {opp.title}
                             </span>
@@ -597,7 +597,7 @@ export default function AIAnalysisPage() {
                 <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
                   <div className="flex items-center gap-2">
                     <DollarSign className="h-4 w-4 text-primary" />
-                    <h2 className="font-display text-base font-bold text-on-surface">
+                    <h2 className="font-display text-base font-light text-on-surface">
                       Largest Transactions This Period
                     </h2>
                   </div>
@@ -612,7 +612,7 @@ export default function AIAnalysisPage() {
                     >
                       <div className="space-y-0.5 truncate mr-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-on-surface truncate">{tx.description}</span>
+                          <span className="font-semibold text-on-surface truncate">{tx.description}</span>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-on-surface-variant">
                           <span>{tx.date}</span>
@@ -620,7 +620,7 @@ export default function AIAnalysisPage() {
                           <span>{tx.category}</span>
                         </div>
                       </div>
-                      <span className="font-bold text-error text-sm shrink-0">
+                      <span className="font-semibold text-error text-sm shrink-0">
                         {formatCurrency(tx.amount, currency)}
                       </span>
                     </div>

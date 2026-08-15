@@ -58,7 +58,7 @@ export function MobileAnalysisView({
       const point: ProjectionPoint = payload[0].payload;
       return (
         <div className="rounded-2xl border border-fiber-line dark:border-white/[0.06] bg-md-surface-container p-2.5 shadow-md text-xs font-inter">
-          <p className="font-bold text-md-on-surface pb-1">
+          <p className="font-semibold text-md-on-surface pb-1">
             Day {point.day} ({point.dateStr})
           </p>
           {point.actualSpend !== undefined && (
@@ -80,7 +80,7 @@ export function MobileAnalysisView({
       const item = payload[0].payload;
       return (
         <div className="rounded-2xl border border-fiber-line dark:border-white/[0.06] bg-md-surface-container p-2.5 shadow-md text-xs font-inter">
-          <p className="font-bold text-md-on-surface pb-1">
+          <p className="font-semibold text-md-on-surface pb-1">
             {item.dayName} Pattern
           </p>
           <p className="text-md-error">
@@ -100,10 +100,10 @@ export function MobileAnalysisView({
       {/* ── Page Title ── */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight text-md-on-surface font-inter">
+          <h1 className="text-xl font-semibold tracking-tight text-md-on-surface font-inter">
             AI Insights
           </h1>
-          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-md-secondary-container text-md-on-secondary-container">
+          <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-md-secondary-container text-md-on-secondary-container">
             <MaterialIcon name="auto_awesome" size={12} />
             Pro
           </span>
@@ -210,7 +210,7 @@ export function MobileAnalysisView({
             <div className="relative z-10 space-y-2">
               <div className="flex items-center gap-2">
                 <MaterialIcon name="auto_awesome" size={18} className="text-md-primary" />
-                <h2 className="text-sm font-bold text-md-on-surface font-inter">
+                <h2 className="text-sm font-semibold text-md-on-surface font-inter">
                   Executive Summary
                 </h2>
               </div>
@@ -241,7 +241,7 @@ export function MobileAnalysisView({
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-md-error-container/30 text-md-error">
                   <MaterialIcon name="receipt_long" size={14} />
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                   Spend
                 </span>
               </div>
@@ -264,7 +264,7 @@ export function MobileAnalysisView({
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-md-secondary-container/30 text-md-secondary">
                   <MaterialIcon name="trending_up" size={14} />
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                   Projected
                 </span>
               </div>
@@ -287,7 +287,7 @@ export function MobileAnalysisView({
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-md-primary-container/30 text-md-primary">
                   <MaterialIcon name="compare_arrows" size={14} />
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                   Delta
                 </span>
               </div>
@@ -329,7 +329,7 @@ export function MobileAnalysisView({
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-md-tertiary-container/30 text-md-tertiary">
                   <MaterialIcon name="savings" size={14} />
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                   Savings
                 </span>
               </div>
@@ -356,7 +356,7 @@ export function MobileAnalysisView({
             >
               <div className="flex items-center gap-1.5">
                 <MaterialIcon name="route" size={16} className="text-md-primary" />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-md-primary font-inter">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-md-primary font-inter">
                   Trajectory
                 </span>
               </div>
@@ -384,7 +384,7 @@ export function MobileAnalysisView({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <MaterialIcon name="show_chart" size={18} className="text-md-primary" />
-                <h3 className="text-sm font-bold text-md-on-surface font-inter">
+                <h3 className="text-sm font-semibold text-md-on-surface font-inter">
                   Spend Trajectory
                 </h3>
               </div>
@@ -444,7 +444,7 @@ export function MobileAnalysisView({
           {/* ── Observed Patterns ── */}
           {narrative?.patterns && narrative.patterns.length > 0 && (
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
+              <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
                 Spending Patterns
               </h3>
               {narrative.patterns.map((pattern, idx) => (
@@ -485,7 +485,7 @@ export function MobileAnalysisView({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <MaterialIcon name="calendar_month" size={18} className="text-md-secondary" />
-                  <h3 className="text-sm font-bold text-md-on-surface font-inter">
+                  <h3 className="text-sm font-semibold text-md-on-surface font-inter">
                     Weekly Pattern
                   </h3>
                 </div>
@@ -543,7 +543,7 @@ export function MobileAnalysisView({
           {/* ── Opportunities ── */}
           {narrative?.opportunities && narrative.opportunities.length > 0 && (
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
+              <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
                 Worth a Look
               </h3>
               {narrative.opportunities.map((opp, idx) => (
@@ -582,7 +582,7 @@ export function MobileAnalysisView({
           {/* ── Category Deltas ── */}
           {stats.categoryDeltas && stats.categoryDeltas.length > 0 && (
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
+              <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
                 Category Shifts
               </h3>
               {stats.categoryDeltas.slice(0, 6).map((cd, idx) => (
@@ -628,7 +628,7 @@ export function MobileAnalysisView({
           {/* ── Top Outliers ── */}
           {stats.topOutliers && stats.topOutliers.length > 0 && (
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
+              <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
                 Largest Transactions
               </h3>
               {stats.topOutliers.map((tx, idx) => (

@@ -105,7 +105,7 @@ export default function VerifyEmailPage() {
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] shadow-sm">
             <BookOpen className="h-6 w-6" />
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-text">
+          <h1 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-ink-text">
             Verify Your Email
           </h1>
           <p className="text-xs font-mono text-muted-text uppercase tracking-wider">

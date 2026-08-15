@@ -50,7 +50,7 @@ export function MobileFriendsView({
     <div className="space-y-4 pb-20">
       {/* ── Header ── */}
       <div className="space-y-1 px-1">
-        <h2 className="text-xl font-bold tracking-tight text-md-on-surface font-inter">
+        <h2 className="text-xl font-semibold tracking-tight text-md-on-surface font-inter">
           Shared Balances
         </h2>
         <p className="text-xs text-md-on-surface-variant font-inter">
@@ -125,11 +125,11 @@ export function MobileFriendsView({
                 <div className="relative overflow-hidden rounded-[24px] bg-md-surface-container-high border border-fiber-line dark:border-white/[0.08] p-5 md-hero-shadow">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-md-on-surface font-bold text-base ring-1 ring-md-outline/30 shadow-inner">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-md-on-surface font-semibold text-base ring-1 ring-md-outline/30 shadow-inner">
                         {selectedFriend.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-md-on-surface font-inter">
+                        <h3 className="text-base font-semibold text-md-on-surface font-inter">
                           {selectedFriend.name}
                         </h3>
                         <span className="text-xs text-md-on-surface-variant font-inter">
@@ -166,7 +166,7 @@ export function MobileFriendsView({
                     <button
                       type="button"
                       onClick={() => onOpenSettle(selectedFriend)}
-                      className="flex items-center justify-center gap-1 rounded-full bg-md-on-surface text-md-surface py-2.5 px-2 text-xs font-bold font-inter shadow-md active:scale-95 transition-transform"
+                      className="flex items-center justify-center gap-1 rounded-full bg-md-on-surface text-md-surface py-2.5 px-2 text-xs font-semibold font-inter shadow-md active:scale-95 transition-transform"
                     >
                       <MaterialIcon name="handshake" size={15} />
                       <span>Settle</span>
@@ -175,7 +175,7 @@ export function MobileFriendsView({
                     <button
                       type="button"
                       onClick={() => setShareModalOpen(true)}
-                      className="flex items-center justify-center gap-1 rounded-full bg-md-primary-container/40 text-md-primary border border-md-primary/30 py-2.5 px-2 text-xs font-bold font-inter active:scale-95 transition-transform hover:bg-md-primary-container/60"
+                      className="flex items-center justify-center gap-1 rounded-full bg-md-primary-container/40 text-md-primary border border-md-primary/30 py-2.5 px-2 text-xs font-semibold font-inter active:scale-95 transition-transform hover:bg-md-primary-container/60"
                     >
                       <MaterialIcon name="share" size={15} />
                       <span>Share</span>
@@ -183,7 +183,7 @@ export function MobileFriendsView({
 
                     <Link
                       href={`/chat?text=${encodeURIComponent(`Expense with ${selectedFriend.name}: `)}`}
-                      className="flex items-center justify-center gap-1 rounded-full bg-md-surface-variant text-md-on-surface py-2.5 px-2 text-xs font-bold font-inter border border-fiber-line dark:border-white/[0.04] active:scale-95 transition-transform hover:bg-md-surface-bright"
+                      className="flex items-center justify-center gap-1 rounded-full bg-md-surface-variant text-md-on-surface py-2.5 px-2 text-xs font-semibold font-inter border border-fiber-line dark:border-white/[0.04] active:scale-95 transition-transform hover:bg-md-surface-bright"
                     >
                       <MaterialIcon name="add" size={15} />
                       <span>Expense</span>
@@ -194,7 +194,7 @@ export function MobileFriendsView({
                 {/* Ledger entries history */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between px-1">
-                    <h4 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
+                    <h4 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
                       Activity History
                     </h4>
                     <button
@@ -277,7 +277,7 @@ export function MobileFriendsView({
                       <div className="flex h-5 w-5 items-center justify-center rounded-full bg-md-error-container/30 text-md-error">
                         <MaterialIcon name="arrow_upward" size={12} />
                       </div>
-                      <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                         You Owe
                       </span>
                     </div>
@@ -297,7 +297,7 @@ export function MobileFriendsView({
                       <div className="flex h-5 w-5 items-center justify-center rounded-full bg-md-tertiary-container/30 text-md-tertiary">
                         <MaterialIcon name="arrow_downward" size={12} />
                       </div>
-                      <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                         You Are Owed
                       </span>
                     </div>
@@ -310,7 +310,7 @@ export function MobileFriendsView({
                 {/* ── Friends List ── */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
-                    <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
+                    <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
                       Contacts ({friends.length})
                     </h3>
                     <span className="text-[11px] text-md-on-surface-variant font-inter">
@@ -352,7 +352,7 @@ export function MobileFriendsView({
                         >
                           {/* Left: Avatar + Name */}
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-md-on-surface font-bold text-sm ring-1 ring-md-outline/30 shadow-inner">
+                            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-md-on-surface font-semibold text-sm ring-1 ring-md-outline/30 shadow-inner">
                               {friend.name.slice(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">

@@ -116,7 +116,7 @@ export default function AppLayout({
         {!isChatPage && (
           <header className="hidden sm:flex items-center justify-between px-6 lg:px-8 pt-6 pb-2 max-w-6xl w-full mx-auto">
             <div>
-              <h1 className="text-xl lg:text-2xl font-bold font-display tracking-tight text-on-surface">
+              <h1 className="text-xl lg:text-2xl font-light font-display tracking-tight text-on-surface">
                 {pageTitle}
               </h1>
               <p className="text-xs text-on-surface-variant font-sans mt-0.5">
@@ -126,7 +126,7 @@ export default function AppLayout({
 
             <Link
               href="/chat"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary hover:bg-primary/90 active:scale-95 text-on-primary text-xs font-bold font-inter shadow-md shadow-primary/20 transition-all duration-150 group"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary hover:bg-primary/90 active:scale-95 text-on-primary text-xs font-semibold font-inter shadow-md shadow-primary/20 transition-all duration-150 group"
             >
               <MaterialIcon name="add" size={18} className="text-on-primary group-hover:rotate-90 transition-transform duration-200" />
               <span>New Entry</span>

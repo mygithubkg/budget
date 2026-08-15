@@ -173,14 +173,14 @@ export function TrendsView() {
     if (active && payload && payload.length) {
       return (
         <div className="rounded-lg border border-fiber-line bg-card-bg p-3 shadow-md text-xs font-mono">
-          <p className="font-bold text-ink-text pb-1 border-b border-fiber-line/60">{label}</p>
+          <p className="font-semibold text-ink-text pb-1 border-b border-fiber-line/60">{label}</p>
           <div className="pt-1.5 space-y-1">
             {payload.map((entry: any, index: number) => (
               <div key={`item-${index}`} className="flex items-center justify-between gap-4">
                 <span style={{ color: entry.color }} className="font-medium">
                   {entry.name}:
                 </span>
-                <span className="font-bold">
+                <span className="font-semibold">
                   {formatCurrency(entry.value, currency)}
                 </span>
               </div>
@@ -317,7 +317,7 @@ export function TrendsView() {
       ) : (
         <div className="rounded-xl border border-fiber-line bg-card-bg p-4 sm:p-6 shadow-xs space-y-3">
           <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
-            <h2 className="font-display text-base font-bold text-ink-text flex items-center gap-2">
+            <h2 className="font-display text-base font-light text-ink-text flex items-center gap-2">
               <BarChart2 className="h-4 w-4 text-stamp-red" />
               Cashflow Trajectory
             </h2>

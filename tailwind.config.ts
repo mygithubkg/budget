@@ -176,9 +176,9 @@ const config: Config = {
       },
 
       fontFamily: {
-        display:       ["var(--font-fraunces)", "serif"],
-        sans:          ["var(--font-ibm-plex-sans)", "sans-serif"],
-        inter:         ["var(--font-inter)", "sans-serif"],
+        display:       ["Denton", "GT Sectra Display", "Tiempos Headline", "serif"],
+        sans:          ["Invest Pro", "Söhne", "Inter", "sans-serif"],
+        inter:         ["Inter", "sans-serif"],
         mono:          ["var(--font-jetbrains-mono)", "var(--font-ibm-plex-mono)", "monospace"],
         "mono-amount": ["var(--font-jetbrains-mono)", "var(--font-ibm-plex-mono)", "monospace"],
         "jetbrains-mono": ["var(--font-jetbrains-mono)", "monospace"],

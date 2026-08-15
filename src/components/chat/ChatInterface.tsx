@@ -543,11 +543,11 @@ export function ChatInterface() {
       {/* Top Header */}
       <header className="flex h-14 items-center justify-between border-b border-outline-variant/40 bg-surface-container-low/90 backdrop-blur-xl px-4 sm:px-6 shrink-0 transition-colors">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary text-on-primary font-display font-bold text-sm shadow-sm">
+          <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary text-on-primary font-display font-light text-sm shadow-sm">
             <BookOpen className="h-3.5 w-3.5" />
           </div>
           <div>
-            <h2 className="font-display text-sm font-bold text-on-surface leading-tight">
+            <h2 className="font-display text-sm font-light text-on-surface leading-tight">
               AI Ledger Register
             </h2>
             <p className="text-[10px] font-jetbrains-mono text-on-surface-variant">
@@ -574,7 +574,7 @@ export function ChatInterface() {
                 <BookOpen className="h-6 w-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-display text-lg font-bold text-on-surface">
+                <h3 className="font-display text-lg font-light text-on-surface">
                   Ledger Ready
                 </h3>
                 <p className="text-xs font-sans text-on-surface-variant max-w-sm mx-auto">
@@ -636,7 +636,7 @@ export function ChatInterface() {
               <button
                 type="button"
                 onClick={() => setVoiceFeedback(null)}
-                className="text-error/70 hover:text-error ml-2 font-bold"
+                className="text-error/70 hover:text-error ml-2 font-semibold"
                 aria-label="Dismiss feedback"
               >
                 ✕

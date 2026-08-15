@@ -149,11 +149,11 @@ function LoginForm() {
         {/* Top Branding */}
         <div className="relative space-y-3">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] font-display font-bold text-base shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] font-display font-light text-base shadow-sm">
               <BookOpen className="h-4.5 w-4.5" />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="font-display text-xl font-bold tracking-tight text-ink-text">
+              <span className="font-display text-xl font-light tracking-tight text-ink-text">
                 FinChat
               </span>
               <span className="text-[10px] font-mono uppercase text-muted-text px-1.5 py-0.2 border border-fiber-line rounded-[3px] bg-paper-bg">
@@ -162,7 +162,7 @@ function LoginForm() {
             </div>
           </Link>
 
-          <h2 className="font-display text-3xl xl:text-4xl font-bold tracking-tight text-ink-text leading-tight pt-4">
+          <h2 className="font-display text-3xl xl:text-4xl font-light tracking-tight text-ink-text leading-tight pt-4">
             The Ruled Account Register, <br />
             <span className="text-stamp-red italic font-serif">Reimagined for Speed.</span>
           </h2>
@@ -176,7 +176,7 @@ function LoginForm() {
           {/* Top Simulated Register Header */}
           <div className="flex items-center justify-between border-b border-fiber-line pb-2 text-[10px] font-mono text-muted-text uppercase">
             <span>REGISTER FOLIO: 2026-A</span>
-            <span className="text-thrive-green font-bold flex items-center gap-1">
+            <span className="text-thrive-green font-semibold flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-thrive-green animate-pulse" />
               LIVE REGISTER
             </span>
@@ -202,21 +202,21 @@ function LoginForm() {
             <div className="space-y-1.5 text-xs font-mono">
               <div className="flex items-center justify-between p-2 rounded-lg bg-card-bg/80 border border-fiber-line">
                 <span className="text-ink-text">Food &amp; Dining (Your Share)</span>
-                <span className="font-bold text-stamp-red">₹600.00</span>
+                <span className="font-semibold text-stamp-red">₹600.00</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-card-bg/80 border border-fiber-line">
                 <span className="text-ink-text">Sam &bull; Debt Tab</span>
-                <span className="font-bold text-thrive-green">+₹600.00</span>
+                <span className="font-semibold text-thrive-green">+₹600.00</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-card-bg/80 border border-fiber-line">
                 <span className="text-ink-text">Priya &bull; Debt Tab</span>
-                <span className="font-bold text-thrive-green">+₹600.00</span>
+                <span className="font-semibold text-thrive-green">+₹600.00</span>
               </div>
             </div>
 
             <div className="flex items-center justify-between border-t border-fiber-line pt-2 text-[11px] font-mono text-muted-text">
               <span>Running Ledger Total:</span>
-              <span className="font-bold text-ink-text">₹42,500.00</span>
+              <span className="font-semibold text-ink-text">₹42,500.00</span>
             </div>
           </div>
         </div>
@@ -244,15 +244,15 @@ function LoginForm() {
           {/* Mobile Top Header */}
           <div className="text-center lg:text-left space-y-2">
             <Link href="/" className="inline-flex items-center gap-2 group lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] font-display font-bold text-base shadow-sm">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] font-display font-light text-base shadow-sm">
                 <BookOpen className="h-4 w-4" />
               </div>
-              <span className="font-display text-xl font-bold tracking-tight text-ink-text">
+              <span className="font-display text-xl font-light tracking-tight text-ink-text">
                 FinChat
               </span>
             </Link>
 
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-text">
+            <h1 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-ink-text">
               {activeTab === "signin" ? "Sign In to Ledger" : "Open New Register"}
             </h1>
             <p className="text-xs font-sans text-muted-text">
@@ -306,7 +306,7 @@ function LoginForm() {
               /* Forgot Password Form */
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <h3 className="font-display font-bold text-sm text-ink-text">
+                  <h3 className="font-display font-light text-sm text-ink-text">
                     Reset Your Password
                   </h3>
                   <p className="text-xs font-sans text-muted-text">

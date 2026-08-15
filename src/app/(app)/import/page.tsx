@@ -384,7 +384,7 @@ export default function ImportPage() {
                 <Loader2 className="h-7 w-7 animate-spin" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-display text-lg font-bold text-ink-text">
+                <h3 className="font-display text-lg font-light text-ink-text">
                   Processing Your Document
                 </h3>
                 <p className="text-xs font-mono text-stamp-red">
@@ -423,7 +423,7 @@ export default function ImportPage() {
                 <UploadCloud className="h-7 w-7" />
               </div>
 
-              <h2 className="font-display text-base sm:text-lg font-bold text-ink-text mb-1">
+              <h2 className="font-display text-base sm:text-lg font-light text-ink-text mb-1">
                 Drag and drop your statement or expense log here
               </h2>
               <p className="text-xs text-muted-text mb-6 max-w-md mx-auto">
@@ -873,7 +873,7 @@ export default function ImportPage() {
           <div className="sticky bottom-4 z-20 rounded-xl border border-fiber-line bg-card-bg/95 backdrop-blur p-4 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-mono">
               <span className="text-muted-text">Importing:</span>
-              <strong className="text-ink-text font-bold">
+              <strong className="text-ink-text font-semibold">
                 {selectedItems.length} transactions
               </strong>
               <span className="text-muted-text">

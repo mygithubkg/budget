@@ -50,7 +50,7 @@ export function StatusQueryCard({
             </span>
           </div>
 
-          <div className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-text">
+          <div className="mt-1 font-display text-2xl sm:text-3xl font-light tracking-tight text-ink-text">
             {formatCurrency(balance || 0, currency)}
           </div>
 

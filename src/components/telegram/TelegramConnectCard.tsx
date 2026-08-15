@@ -178,7 +178,7 @@ export function TelegramConnectCard() {
       <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
         <div className="flex items-center gap-2">
           <Send className="h-4 w-4 text-stamp-red" />
-          <h2 className="font-display text-base font-bold text-ink-text">
+          <h2 className="font-display text-base font-light text-ink-text">
             Telegram Bot Register
           </h2>
         </div>
@@ -291,7 +291,7 @@ export function TelegramConnectCard() {
                   onClick={copyCode}
                   className="h-8 px-3 rounded-lg border border-fiber-line bg-card-bg hover:border-stamp-red text-xs font-mono text-ink-text transition-colors inline-flex items-center gap-1.5"
                 >
-                  <span className="font-bold tracking-widest">{linkCode}</span>
+                  <span className="font-semibold tracking-widest">{linkCode}</span>
                   {isCopied ? (
                     <Check className="h-3.5 w-3.5 text-stamp-red" />
                   ) : (

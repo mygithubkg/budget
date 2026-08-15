@@ -88,7 +88,7 @@ export function GroupsListView() {
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-fiber-line pb-4">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink-text">
+          <h2 className="font-display text-lg font-light text-ink-text">
             Group Trip Ledgers
           </h2>
           <p className="text-xs text-muted-text">
@@ -151,7 +151,7 @@ export function GroupsListView() {
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stamp-red/10 text-stamp-red border border-stamp-red/20">
                         <Compass className="h-4 w-4" />
                       </div>
-                      <span className="font-display font-bold text-base text-ink-text group-hover:text-stamp-red transition-colors">
+                      <span className="font-display font-light text-base text-ink-text group-hover:text-stamp-red transition-colors">
                         {group.name}
                       </span>
                     </div>
@@ -174,7 +174,7 @@ export function GroupsListView() {
 
                 <div className="flex items-center justify-between pt-3 border-t border-fiber-line text-[11px] font-mono text-muted-text">
                   <span>Created {format(createdDate, "MMM d, yyyy")}</span>
-                  <span className="flex items-center gap-1 font-bold text-stamp-red group-hover:translate-x-0.5 transition-transform">
+                  <span className="flex items-center gap-1 font-semibold text-stamp-red group-hover:translate-x-0.5 transition-transform">
                     <span>Open Ledger</span>
                     <ArrowRight className="h-3 w-3" />
                   </span>
@@ -192,7 +192,7 @@ export function GroupsListView() {
             <div className="flex items-center justify-between border-b border-fiber-line pb-3">
               <div className="flex items-center gap-2">
                 <Compass className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-bold text-ink-text">
+                <h3 className="font-display text-base font-light text-ink-text">
                   Create Group Ledger
                 </h3>
               </div>
@@ -267,7 +267,7 @@ export function GroupsListView() {
             <div className="flex items-center justify-between border-b border-fiber-line pb-3">
               <div className="flex items-center gap-2">
                 <KeyRound className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-bold text-ink-text">
+                <h3 className="font-display text-base font-light text-ink-text">
                   Join Group Ledger
                 </h3>
               </div>

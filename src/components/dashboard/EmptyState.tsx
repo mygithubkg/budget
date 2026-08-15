@@ -22,7 +22,7 @@ export function EmptyState({
       <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-fiber-line bg-paper-bg text-stamp-red shadow-sm mb-3">
         <BookOpen className="h-5 w-5" />
       </div>
-      <h3 className="font-display text-base font-bold text-ink-text">{title}</h3>
+      <h3 className="font-display text-base font-light text-ink-text">{title}</h3>
       <p className="mt-1 max-w-sm text-xs font-sans text-muted-text leading-relaxed">
         {description}
       </p>

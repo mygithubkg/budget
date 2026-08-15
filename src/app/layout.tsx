@@ -45,7 +45,7 @@ export default function RootLayout({
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=IBM+Plex+Mono:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Sans:ital,wght@0,300..700;1,300..700&family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
         />
         <script
           dangerouslySetInnerHTML={{
@@ -80,7 +80,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-paper-bg text-ink-text font-sans antialiased selection:bg-stamp-red/20 selection:text-stamp-red">
+      <body className="min-h-screen bg-paper-bg text-ink-text font-inter antialiased selection:bg-stamp-red/20 selection:text-stamp-red">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

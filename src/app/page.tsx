@@ -78,11 +78,11 @@ export default function LandingPage() {
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="flex items-center gap-3 group text-left cursor-pointer"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-on-primary font-display font-bold text-base shadow-sm group-hover:scale-105 transition-transform">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-on-primary font-display font-light text-base shadow-sm group-hover:scale-105 transition-transform">
               <BookOpen className="h-4.5 w-4.5" />
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-display text-xl font-bold tracking-tight text-on-surface">
+              <span className="font-display text-xl font-light tracking-tight text-on-surface">
                 FinChat
               </span>
               <span className="text-[10px] font-jetbrains-mono uppercase text-on-surface-variant px-2 py-0.5 border border-outline-variant/40 rounded-full bg-surface-container-low">
@@ -232,7 +232,7 @@ export default function LandingPage() {
           </div>
 
           {/* Main Title */}
-          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-on-surface leading-[1.15] max-w-4xl mx-auto">
+          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-light tracking-tight text-on-surface leading-[1.15] max-w-4xl mx-auto">
             The conversational ledger for people who{" "}
             <span className="text-primary italic font-serif underline decoration-primary/40 decoration-wavy decoration-2">
               hate budgeting apps.
@@ -288,11 +288,11 @@ export default function LandingPage() {
                 <span className="h-3 w-3 rounded-full bg-rose-500/80" />
                 <span className="h-3 w-3 rounded-full bg-amber-500/80" />
                 <span className="h-3 w-3 rounded-full bg-emerald-500/80" />
-                <span className="ml-2 font-bold text-on-surface uppercase tracking-wider">
+                <span className="ml-2 font-semibold text-on-surface uppercase tracking-wider">
                   FOLIO 2026-08 • REGISTER DEMO
                 </span>
               </div>
-              <span className="text-emerald-500 font-bold uppercase tracking-wider text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+              <span className="text-emerald-500 font-semibold uppercase tracking-wider text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                 AUTO-STAMPED
               </span>
             </div>
@@ -319,26 +319,26 @@ export default function LandingPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-jetbrains-mono text-xs">
                   <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 dark:border-white/[0.06] space-y-1">
                     <div className="text-on-surface-variant text-[10px] uppercase">Bills &amp; Utilities</div>
-                    <div className="font-bold text-on-surface text-sm">Electricity Bill</div>
-                    <div className="font-bold text-rose-500">-₹2,400.00</div>
+                    <div className="font-semibold text-on-surface text-sm">Electricity Bill</div>
+                    <div className="font-semibold text-rose-500">-₹2,400.00</div>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 dark:border-white/[0.06] space-y-1">
                     <div className="text-on-surface-variant text-[10px] uppercase">Food &amp; Dining</div>
-                    <div className="font-bold text-on-surface text-sm">Grocery</div>
-                    <div className="font-bold text-rose-500">-₹600.00</div>
+                    <div className="font-semibold text-on-surface text-sm">Grocery</div>
+                    <div className="font-semibold text-rose-500">-₹600.00</div>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 dark:border-white/[0.06] space-y-1">
                     <div className="text-on-surface-variant text-[10px] uppercase">Friend Debt (Sam)</div>
-                    <div className="font-bold text-on-surface text-sm">Coffee Split</div>
-                    <div className="font-bold text-emerald-500">+₹200.00 (Owed)</div>
+                    <div className="font-semibold text-on-surface text-sm">Coffee Split</div>
+                    <div className="font-semibold text-emerald-500">+₹200.00 (Owed)</div>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between border-t border-outline-variant/40 dark:border-white/[0.06] pt-3.5 text-xs font-jetbrains-mono text-on-surface-variant">
                   <span>Passbook Balance After Posting:</span>
-                  <span className="font-bold text-on-surface text-base">₹64,150.00</span>
+                  <span className="font-semibold text-on-surface text-base">₹64,150.00</span>
                 </div>
               </div>
             </div>
@@ -355,7 +355,7 @@ export default function LandingPage() {
             <span className="text-xs font-jetbrains-mono uppercase text-primary font-bold tracking-wider">
               Comprehensive Financial Control
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-on-surface">
+            <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
               Engineered like a fine physical ledger, powered for speed.
             </h2>
             <p className="text-sm font-sans text-on-surface-variant">
@@ -369,7 +369,7 @@ export default function LandingPage() {
               <div className="h-11 w-11 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-bold text-on-surface">
+              <h3 className="font-display text-lg font-light text-on-surface">
                 Multi-Expense AI Register
               </h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
@@ -382,7 +382,7 @@ export default function LandingPage() {
               <div className="h-11 w-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
                 <BookOpen className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-bold text-on-surface">
+              <h3 className="font-display text-lg font-light text-on-surface">
                 Ruled Ledger Passbook
               </h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
@@ -395,7 +395,7 @@ export default function LandingPage() {
               <div className="h-11 w-11 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
                 <Users className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-bold text-on-surface">
+              <h3 className="font-display text-lg font-light text-on-surface">
                 Friend Splits &amp; Debt Tabs
               </h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
@@ -408,7 +408,7 @@ export default function LandingPage() {
               <div className="h-11 w-11 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-500">
                 <Send className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-bold text-on-surface">
+              <h3 className="font-display text-lg font-light text-on-surface">
                 Instant Telegram Sync
               </h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
@@ -421,7 +421,7 @@ export default function LandingPage() {
               <div className="h-11 w-11 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500">
                 <Key className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-bold text-on-surface">
+              <h3 className="font-display text-lg font-light text-on-surface">
                 Bring Your Own Key (BYOK)
               </h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
@@ -434,7 +434,7 @@ export default function LandingPage() {
               <div className="h-11 w-11 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500">
                 <Download className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-bold text-on-surface">
+              <h3 className="font-display text-lg font-light text-on-surface">
                 Client-Side Exports &amp; Imports
               </h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
@@ -454,7 +454,7 @@ export default function LandingPage() {
             <span className="text-xs font-jetbrains-mono uppercase text-primary font-bold tracking-wider">
               Simplicity First
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-on-surface">
+            <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
               How FinChat Works in 3 Steps
             </h2>
           </div>
@@ -464,7 +464,7 @@ export default function LandingPage() {
               <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-jetbrains-mono font-bold">
                 STEP 01
               </span>
-              <h3 className="font-display text-lg font-bold text-on-surface">Speak or Type</h3>
+              <h3 className="font-display text-lg font-light text-on-surface">Speak or Type</h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
                 Tell the assistant what you bought, who you split with, or any income you earned in natural conversational language.
               </p>
@@ -474,7 +474,7 @@ export default function LandingPage() {
               <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-jetbrains-mono font-bold">
                 STEP 02
               </span>
-              <h3 className="font-display text-lg font-bold text-on-surface">Instant AI Parsing</h3>
+              <h3 className="font-display text-lg font-light text-on-surface">Instant AI Parsing</h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
                 FinChat separates amounts, matches categories, calculates friend splits, and formats clean ledger cards.
               </p>
@@ -484,7 +484,7 @@ export default function LandingPage() {
               <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-jetbrains-mono font-bold">
                 STEP 03
               </span>
-              <h3 className="font-display text-lg font-bold text-on-surface">Passbook Posting</h3>
+              <h3 className="font-display text-lg font-light text-on-surface">Passbook Posting</h3>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
                 Your Ledger updates in real time with running totals, debt tabs, analytics graphs, and downloadable PDF statements.
               </p>
@@ -504,7 +504,7 @@ export default function LandingPage() {
                 <Send className="h-4 w-4" />
                 <span>Mobile Freedom</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">
+              <h2 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-on-surface">
                 Your Ledger in Your Pocket via Telegram
               </h2>
               <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
@@ -526,13 +526,13 @@ export default function LandingPage() {
             <div className="w-full max-w-sm rounded-2xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container-low p-4 space-y-3 font-jetbrains-mono text-xs shadow-md">
               <div className="flex items-center gap-2 border-b border-outline-variant/40 pb-2.5 text-[11px] text-on-surface-variant">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="font-bold text-on-surface">@FinChatLedgerBot</span>
+                <span className="font-semibold text-on-surface">@FinChatLedgerBot</span>
               </div>
               <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface">
                 &quot;Spent 120 on metro card&quot;
               </div>
               <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-on-surface space-y-1">
-                <div className="font-bold text-emerald-500 text-[11px] uppercase flex items-center gap-1">
+                <div className="font-semibold text-emerald-500 text-[11px] uppercase flex items-center gap-1">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>Recorded to Travel</span>
                 </div>
@@ -553,7 +553,7 @@ export default function LandingPage() {
             <Key className="h-4 w-4" />
             <span>Power User Flexibility</span>
           </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-on-surface">
+          <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
             Bring Your Own AI Key
           </h2>
           <p className="text-sm font-sans text-on-surface-variant max-w-xl mx-auto leading-relaxed">
@@ -579,7 +579,7 @@ export default function LandingPage() {
       <section id="faq" className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] bg-surface-container-low/60 scroll-mt-24">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="text-center space-y-2">
-            <h2 className="font-display text-3xl font-bold tracking-tight text-on-surface">
+            <h2 className="font-display text-3xl font-light tracking-tight text-on-surface">
               Frequently Asked Questions
             </h2>
             <p className="text-xs font-jetbrains-mono uppercase text-on-surface-variant">
@@ -589,21 +589,21 @@ export default function LandingPage() {
 
           <div className="space-y-4 font-sans text-xs">
             <div className="p-5 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-2 desktop-card-hover">
-              <h3 className="font-bold text-on-surface text-sm">Is my financial data secure?</h3>
+              <h3 className="font-semibold text-on-surface text-sm">Is my financial data secure?</h3>
               <p className="text-on-surface-variant leading-relaxed">
                 Yes. Your records are stored in secure, access-controlled accounts. Your API keys are encrypted with AES-256-GCM. We never sell your data or serve third-party ads.
               </p>
             </div>
 
             <div className="p-5 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-2 desktop-card-hover">
-              <h3 className="font-bold text-on-surface text-sm">Can I export my transactions anytime?</h3>
+              <h3 className="font-semibold text-on-surface text-sm">Can I export my transactions anytime?</h3>
               <p className="text-on-surface-variant leading-relaxed">
                 Absolutely. You can export complete statements as CSV, Excel (.xlsx), or PDF files right from the Settings page with full date range control.
               </p>
             </div>
 
             <div className="p-5 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-2 desktop-card-hover">
-              <h3 className="font-bold text-on-surface text-sm">Do I need a paid subscription?</h3>
+              <h3 className="font-semibold text-on-surface text-sm">Do I need a paid subscription?</h3>
               <p className="text-on-surface-variant leading-relaxed">
                 FinChat is completely free to start out-of-the-box. You can also plug in your own API key for unlimited personal headroom.
               </p>
@@ -617,7 +617,7 @@ export default function LandingPage() {
       {/* ========================================================================= */}
       <section className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] text-center">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-6">
-          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-on-surface">
+          <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
             Start your personal ledger today.
           </h2>
           <p className="text-sm font-sans text-on-surface-variant max-w-md mx-auto">
@@ -643,7 +643,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <BookOpen className="h-4 w-4 text-primary" />
-            <span className="font-bold text-on-surface">FinChat Ledger</span>
+            <span className="font-semibold text-on-surface">FinChat Ledger</span>
             <span>&bull; Physical Account Register Reimagined</span>
           </div>
           <div className="flex items-center gap-6">

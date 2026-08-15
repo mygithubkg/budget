@@ -86,10 +86,10 @@ export function MobileImportView({
       {/* ── Page Title ── */}
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight text-md-on-surface font-inter">
+          <h1 className="text-xl font-semibold tracking-tight text-md-on-surface font-inter">
             Import
           </h1>
-          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-md-secondary-container text-md-on-secondary-container font-inter">
+          <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-md-secondary-container text-md-on-secondary-container font-inter">
             <MaterialIcon name="auto_awesome" size={10} />
             AI
           </span>
@@ -112,7 +112,7 @@ export function MobileImportView({
                 <Loader2 className="h-7 w-7 animate-spin" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-md-on-surface font-inter">
+                <h3 className="text-base font-semibold text-md-on-surface font-inter">
                   Processing Document
                 </h3>
                 <p className="text-xs text-md-primary font-inter mt-1">
@@ -153,7 +153,7 @@ export function MobileImportView({
                 <MaterialIcon name="cloud_upload" size={28} />
               </div>
 
-              <h2 className="text-base font-bold text-md-on-surface font-inter mb-1">
+              <h2 className="text-base font-semibold text-md-on-surface font-inter mb-1">
                 Drop your file here
               </h2>
               <p className="text-xs text-md-on-surface-variant font-inter mb-5">
@@ -163,7 +163,7 @@ export function MobileImportView({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center justify-center gap-2 w-full rounded-full bg-md-on-surface text-md-surface py-3 text-sm font-bold font-inter shadow-md active:scale-95 transition-transform"
+                className="flex items-center justify-center gap-2 w-full rounded-full bg-md-on-surface text-md-surface py-3 text-sm font-semibold font-inter shadow-md active:scale-95 transition-transform"
               >
                 <MaterialIcon name="file_open" size={18} />
                 <span>Select File</span>
@@ -184,7 +184,7 @@ export function MobileImportView({
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-md-tertiary-container/30 text-md-tertiary">
                     <MaterialIcon name="table_chart" size={14} />
                   </div>
-                  <span className="text-[11px] font-bold text-md-on-surface font-inter">
+                  <span className="text-[11px] font-semibold text-md-on-surface font-inter">
                     Tabular
                   </span>
                 </div>
@@ -203,7 +203,7 @@ export function MobileImportView({
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-md-error-container/30 text-md-error">
                     <MaterialIcon name="description" size={14} />
                   </div>
-                  <span className="text-[11px] font-bold text-md-on-surface font-inter">
+                  <span className="text-[11px] font-semibold text-md-on-surface font-inter">
                     Prose
                   </span>
                 </div>
@@ -226,7 +226,7 @@ export function MobileImportView({
               animate={{ opacity: 1, y: 0 }}
               className="rounded-[24px] bg-md-surface-container border border-fiber-line dark:border-white/[0.06] p-4 md-card-shadow"
             >
-              <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                 Extracted
               </span>
               <p className="text-xl font-bold font-jetbrains-mono text-md-on-surface tabular-nums mt-1">
@@ -243,7 +243,7 @@ export function MobileImportView({
               transition={{ delay: 0.05 }}
               className="rounded-[24px] bg-md-surface-container border border-fiber-line dark:border-white/[0.06] p-4 md-card-shadow"
             >
-              <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                 Selected
               </span>
               <p className="text-xl font-bold font-jetbrains-mono text-md-tertiary tabular-nums mt-1">
@@ -260,7 +260,7 @@ export function MobileImportView({
               transition={{ delay: 0.1 }}
               className="rounded-[24px] bg-md-surface-container border border-fiber-line dark:border-white/[0.06] p-4 md-card-shadow"
             >
-              <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                 Duplicates
               </span>
               <p
@@ -283,7 +283,7 @@ export function MobileImportView({
               transition={{ delay: 0.15 }}
               className="rounded-[24px] bg-md-surface-container border border-fiber-line dark:border-white/[0.06] p-4 md-card-shadow"
             >
-              <span className="text-[10px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
                 Expense
               </span>
               <p className="text-xl font-bold font-jetbrains-mono text-md-error tabular-nums mt-1">
@@ -474,7 +474,7 @@ export function MobileImportView({
                             {item.type}
                           </span>
                           {item.isDuplicate && (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold font-inter">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-semibold font-inter">
                               <MaterialIcon name="warning" size={12} />
                               Duplicate
                             </span>
@@ -521,7 +521,7 @@ export function MobileImportView({
           {/* Sticky Bottom Action Bar */}
           <div className="fixed bottom-20 left-3.5 right-3.5 z-30 rounded-[24px] bg-md-surface-container-high/95 backdrop-blur-xl border border-fiber-line dark:border-white/[0.08] p-3.5 shadow-[0_-4px_24px_rgba(0,0,0,0.2)] md-inner-rim flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-md-on-surface font-inter">
+              <p className="text-sm font-semibold text-md-on-surface font-inter">
                 {selectedItems.length} entries
               </p>
               <p className="text-[10px] text-md-on-surface-variant font-inter">
@@ -541,7 +541,7 @@ export function MobileImportView({
                 type="button"
                 onClick={onConfirmImport}
                 disabled={selectedItems.length === 0 || isImporting}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-md-on-surface text-md-surface text-sm font-bold font-inter shadow-md disabled:opacity-50 active:scale-95 transition-transform"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-md-on-surface text-md-surface text-sm font-semibold font-inter shadow-md disabled:opacity-50 active:scale-95 transition-transform"
               >
                 {isImporting ? (
                   <>

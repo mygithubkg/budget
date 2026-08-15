@@ -141,7 +141,7 @@ export function ExportTransactionsCard() {
       <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
         <div className="flex items-center gap-2">
           <Download className="h-4 w-4 text-stamp-red" />
-          <h2 className="font-display text-base font-bold text-ink-text">
+          <h2 className="font-display text-base font-light text-ink-text">
             Export Ledger Register
           </h2>
         </div>
@@ -235,7 +235,7 @@ export function ExportTransactionsCard() {
             <div className="flex items-center justify-between w-full mb-1">
               <div className="flex items-center gap-1.5">
                 <FileText className="h-4 w-4 text-stamp-red" />
-                <span className="font-display font-bold text-xs text-ink-text">
+                <span className="font-display font-light text-xs text-ink-text">
                   CSV (.csv)
                 </span>
               </div>
@@ -262,7 +262,7 @@ export function ExportTransactionsCard() {
             <div className="flex items-center justify-between w-full mb-1">
               <div className="flex items-center gap-1.5">
                 <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-display font-bold text-xs text-ink-text">
+                <span className="font-display font-light text-xs text-ink-text">
                   Excel (.xlsx)
                 </span>
               </div>
@@ -289,7 +289,7 @@ export function ExportTransactionsCard() {
             <div className="flex items-center justify-between w-full mb-1">
               <div className="flex items-center gap-1.5">
                 <FileType className="h-4 w-4 text-stamp-red" />
-                <span className="font-display font-bold text-xs text-ink-text">
+                <span className="font-display font-light text-xs text-ink-text">
                   PDF Statement
                 </span>
               </div>

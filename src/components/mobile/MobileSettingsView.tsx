@@ -61,7 +61,7 @@ export function MobileSettingsView({
   return (
     <div className="space-y-4 px-3.5 py-2 pb-24 text-md-on-surface font-inter">
       {/* ── Page Title ── */}
-      <h1 className="text-xl font-bold tracking-tight text-md-on-surface font-inter">
+      <h1 className="text-xl font-semibold tracking-tight text-md-on-surface font-inter">
         Settings
       </h1>
 
@@ -100,11 +100,11 @@ export function MobileSettingsView({
           >
             <div className="absolute inset-0 md-sheen pointer-events-none" />
             <div className="relative z-10 flex items-center gap-4">
-              <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-md-on-surface font-bold text-lg ring-1 ring-md-outline/30 shadow-inner font-inter">
+              <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-md-on-surface font-semibold text-lg ring-1 ring-md-outline/30 shadow-inner font-inter">
                 {getInitials(userProfile?.displayName)}
               </div>
               <div className="min-w-0">
-                <h2 className="text-base font-bold text-md-on-surface font-inter truncate">
+                <h2 className="text-base font-semibold text-md-on-surface font-inter truncate">
                   {userProfile?.displayName || "Account Holder"}
                 </h2>
                 <p className="text-xs text-md-on-surface-variant font-inter truncate">
@@ -135,7 +135,7 @@ export function MobileSettingsView({
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-md-primary-container/30 text-md-primary">
                 <MaterialIcon name="currency_exchange" size={18} />
               </div>
-              <h3 className="text-sm font-bold text-md-on-surface font-inter">
+              <h3 className="text-sm font-semibold text-md-on-surface font-inter">
                 Currency
               </h3>
             </div>
@@ -172,7 +172,7 @@ export function MobileSettingsView({
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-md-secondary-container/30 text-md-secondary">
                 <MaterialIcon name="palette" size={18} />
               </div>
-              <h3 className="text-sm font-bold text-md-on-surface font-inter">
+              <h3 className="text-sm font-semibold text-md-on-surface font-inter">
                 Appearance
               </h3>
             </div>
@@ -228,7 +228,7 @@ export function MobileSettingsView({
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-md-tertiary-container/30 text-md-tertiary">
                 <MaterialIcon name="install_mobile" size={18} />
               </div>
-              <h3 className="text-sm font-bold text-md-on-surface font-inter">
+              <h3 className="text-sm font-semibold text-md-on-surface font-inter">
                 Install App
               </h3>
             </div>
@@ -249,7 +249,7 @@ export function MobileSettingsView({
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-md-error-container/30 text-md-error">
                 <MaterialIcon name="logout" size={18} />
               </div>
-              <h3 className="text-sm font-bold text-md-error font-inter">
+              <h3 className="text-sm font-semibold text-md-error font-inter">
                 Session
               </h3>
             </div>
@@ -259,7 +259,7 @@ export function MobileSettingsView({
             <button
               type="button"
               onClick={logout}
-              className="flex items-center justify-center gap-2 w-full rounded-full bg-md-error/10 border border-md-error/30 py-2.5 text-sm font-bold text-md-error font-inter active:scale-95 transition-transform"
+              className="flex items-center justify-center gap-2 w-full rounded-full bg-md-error/10 border border-md-error/30 py-2.5 text-sm font-semibold text-md-error font-inter active:scale-95 transition-transform"
             >
               <MaterialIcon name="logout" size={18} />
               <span>Sign Out</span>
@@ -304,11 +304,11 @@ export function MobileSettingsView({
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-md-secondary-container/30 text-md-secondary">
                   <MaterialIcon name="upload_file" size={18} />
                 </div>
-                <h3 className="text-sm font-bold text-md-on-surface font-inter">
+                <h3 className="text-sm font-semibold text-md-on-surface font-inter">
                   Import Records
                 </h3>
               </div>
-              <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-md-secondary-container text-md-on-secondary-container font-inter">
+              <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-md-secondary-container text-md-on-secondary-container font-inter">
                 <MaterialIcon name="auto_awesome" size={10} />
                 AI
               </span>
@@ -318,7 +318,7 @@ export function MobileSettingsView({
             </p>
             <Link
               href="/import"
-              className="flex items-center justify-center gap-2 w-full rounded-full bg-md-on-surface text-md-surface py-2.5 text-sm font-bold font-inter shadow-md active:scale-95 transition-transform"
+              className="flex items-center justify-center gap-2 w-full rounded-full bg-md-on-surface text-md-surface py-2.5 text-sm font-semibold font-inter shadow-md active:scale-95 transition-transform"
             >
               <MaterialIcon name="file_open" size={18} />
               <span>Launch Import Tool</span>

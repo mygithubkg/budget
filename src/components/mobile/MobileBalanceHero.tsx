@@ -105,7 +105,7 @@ export function MobileBalanceHero({
         <div className="relative z-10 space-y-4">
           {/* Label + Trend Pill */}
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold tracking-[0.06em] uppercase text-md-on-surface-variant font-inter">
+            <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-md-on-surface-variant font-inter">
               Net Ledger Balance
             </p>
             <div className="inline-flex items-center gap-1 rounded-full bg-md-tertiary/15 px-2.5 py-0.5 text-[11px] font-semibold text-md-tertiary font-inter">
@@ -129,16 +129,16 @@ export function MobileBalanceHero({
           <div className="flex items-center gap-3 pt-1">
             <Link
               href="/chat"
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-md-on-surface text-md-surface py-2.5 px-4 text-xs font-bold font-inter shadow-md active:scale-95 transition-transform"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-md-on-surface text-md-surface py-2.5 px-4 text-xs font-semibold font-inter shadow-md active:scale-95 transition-transform"
             >
-              <MaterialIcon name="chat" size={18} className="font-bold" />
+              <MaterialIcon name="chat" size={18} className="font-semibold" />
               <span>AI Register</span>
             </Link>
 
             <button
               type="button"
               onClick={onViewLedger}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-md-surface-variant text-md-on-surface py-2.5 px-4 text-xs font-bold font-inter border border-fiber-line dark:border-white/[0.04] active:scale-95 transition-transform hover:bg-md-surface-bright"
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-md-surface-variant text-md-on-surface py-2.5 px-4 text-xs font-semibold font-inter border border-fiber-line dark:border-white/[0.04] active:scale-95 transition-transform hover:bg-md-surface-bright"
             >
               <MaterialIcon name="pie_chart" size={18} />
               <span>Categories</span>
@@ -160,7 +160,7 @@ export function MobileBalanceHero({
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-md-tertiary-container/30 text-md-tertiary">
               <MaterialIcon name="arrow_downward" size={16} />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
               This Month Income
             </span>
           </div>
@@ -180,7 +180,7 @@ export function MobileBalanceHero({
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-md-error-container/30 text-md-error">
               <MaterialIcon name="arrow_upward" size={16} />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter">
               This Month Spend
             </span>
           </div>
@@ -203,7 +203,7 @@ export function MobileBalanceHero({
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-md-primary-container/30 text-md-primary">
               <MaterialIcon name="savings" size={16} />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter truncate">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter truncate">
               Savings Rate
             </span>
           </div>
@@ -239,7 +239,7 @@ export function MobileBalanceHero({
                 size={16}
               />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter truncate">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-md-on-surface-variant font-inter truncate">
               Friend Debt Net
             </span>
           </div>

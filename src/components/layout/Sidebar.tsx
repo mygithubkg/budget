@@ -46,7 +46,7 @@ export function Sidebar({ onOpenManualAdd }: SidebarProps) {
           </div>
           <div className="hidden lg:block overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <span className="font-display text-lg font-bold tracking-tight text-on-surface">
+              <span className="font-display text-lg font-light tracking-tight text-on-surface">
                 FinChat
               </span>
               <span className="text-[10px] font-mono uppercase text-on-surface-variant px-1.5 py-0.5 border border-outline-variant/60 rounded-md bg-surface-container-high">

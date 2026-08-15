@@ -79,7 +79,7 @@ export function SplitEditor({
                 className="flex items-center justify-between gap-2 rounded-lg bg-card-bg px-2.5 py-1.5 text-xs border border-fiber-line font-mono"
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <span className="font-bold text-ink-text truncate">{s.friendName}</span>
+                  <span className="font-semibold text-ink-text truncate">{s.friendName}</span>
                   <button
                     type="button"
                     onClick={() => handleToggleDirection(idx)}

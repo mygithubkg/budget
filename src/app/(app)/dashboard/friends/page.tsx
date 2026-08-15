@@ -189,7 +189,7 @@ export default function FriendsDebtPage() {
                 <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-primary" />
-                    <h2 className="font-display text-sm font-bold text-on-surface">
+                    <h2 className="font-display text-sm font-light text-on-surface">
                       Friend Accounts
                     </h2>
                   </div>
@@ -239,11 +239,11 @@ export default function FriendsDebtPage() {
                                 {isSettled ? (
                                   <span className="text-on-surface-variant">Settled up</span>
                                 ) : owesYou ? (
-                                  <span className="text-emerald-500 font-bold">
+                                  <span className="text-emerald-500 font-semibold">
                                     Owes you +{formatCurrency(friend.balance, currency)}
                                   </span>
                                 ) : (
-                                  <span className="text-error font-bold">
+                                  <span className="text-error font-semibold">
                                     You owe −{formatCurrency(Math.abs(friend.balance), currency)}
                                   </span>
                                 )}
@@ -289,7 +289,7 @@ export default function FriendsDebtPage() {
                       <Users className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="font-display text-base font-bold text-on-surface">
+                      <h3 className="font-display text-base font-light text-on-surface">
                         Select a Friend Account
                       </h3>
                       <p className="text-xs font-sans text-on-surface-variant max-w-xs mx-auto pt-1">
@@ -330,7 +330,7 @@ export default function FriendsDebtPage() {
                 <HandCoins className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="font-display text-base font-bold text-on-surface">
+                <h3 className="font-display text-base font-light text-on-surface">
                   Settle Balance with {selectedFriend.name}
                 </h3>
                 <p className="text-[11px] font-jetbrains-mono text-on-surface-variant">
@@ -485,7 +485,7 @@ function DesktopFriendDetailPane({
             {friend.name.slice(0, 2).toUpperCase()}
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-lg font-light text-on-surface">
               {friend.name}
             </h2>
             <p className="text-[11px] font-jetbrains-mono text-on-surface-variant">
@@ -690,7 +690,7 @@ function FriendLedgerModal({
               {friend.name.slice(0, 2).toUpperCase()}
             </div>
             <div>
-              <h3 className="font-display text-base font-bold text-on-surface">
+              <h3 className="font-display text-base font-light text-on-surface">
                 {friend.name}
               </h3>
               <p className="text-[11px] font-jetbrains-mono text-on-surface-variant">

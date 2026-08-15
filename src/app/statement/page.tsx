@@ -189,7 +189,7 @@ function StatementContent() {
           <div className="h-14 w-14 rounded-full bg-red-500/10 text-red-400 mx-auto flex items-center justify-center">
             <Receipt className="h-7 w-7" />
           </div>
-          <h1 className="text-lg font-bold">Invalid or Expired Statement</h1>
+          <h1 className="text-lg font-semibold">Invalid or Expired Statement</h1>
           <p className="text-xs text-slate-400 leading-relaxed">
             The statement link you opened appears to be corrupted or expired. Please request a new link from the sender.
           </p>
@@ -228,11 +228,11 @@ function StatementContent() {
         {/* Brand / Top Nav */}
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-indigo-500 to-rose-500 flex items-center justify-center shadow-lg text-white font-bold text-xs">
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-indigo-500 to-rose-500 flex items-center justify-center shadow-lg text-white font-semibold text-xs">
               FC
             </div>
             <div>
-              <span className="font-bold text-sm tracking-tight text-white">FinChat</span>
+              <span className="font-semibold text-sm tracking-tight text-white">FinChat</span>
               <span className="text-[10px] text-slate-400 ml-1.5 font-mono uppercase tracking-wider">
                 Shared Statement
               </span>
@@ -268,7 +268,7 @@ function StatementContent() {
               <p className="text-xs font-mono uppercase tracking-widest text-slate-400">
                 Shared Balance Summary
               </p>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight mt-1">
                 {friend} & {owner}
               </h1>
               <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
@@ -326,12 +326,12 @@ function StatementContent() {
           {upiId && friendOwes && balance > 0 && (
             <div className="relative z-10 rounded-2xl bg-indigo-950/40 border border-indigo-500/20 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="space-y-0.5 text-center sm:text-left">
-                <p className="text-xs font-bold text-indigo-300 flex items-center gap-1.5 justify-center sm:justify-start">
+                <p className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5 justify-center sm:justify-start">
                   <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
                   Direct UPI Settlement
                 </p>
                 <p className="text-[11px] font-mono text-slate-300">
-                  Pay to: <span className="font-bold text-white">{upiId}</span>
+                  Pay to: <span className="font-semibold text-white">{upiId}</span>
                 </p>
               </div>
 
@@ -339,7 +339,7 @@ function StatementContent() {
                 href={`upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
                   owner
                 )}&am=${Math.abs(balance)}&cu=INR`}
-                className="w-full sm:w-auto h-9 px-5 rounded-full bg-indigo-500 hover:bg-indigo-400 active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all"
+                className="w-full sm:w-auto h-9 px-5 rounded-full bg-indigo-500 hover:bg-indigo-400 active:scale-95 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-lg transition-all"
               >
                 <span>Pay via UPI App</span>
                 <ExternalLink className="h-3.5 w-3.5" />

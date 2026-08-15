@@ -156,7 +156,7 @@ export function MobileAllocationView({
             <span>Overview</span>
           </button>
         ) : (
-          <h2 className="text-base font-bold tracking-tight text-md-on-surface font-inter">
+          <h2 className="text-base font-semibold tracking-tight text-md-on-surface font-inter">
             Categories
           </h2>
         )}
@@ -222,7 +222,7 @@ export function MobileAllocationView({
                   <MaterialIcon name={selectedCategoryTheme?.materialIcon || "category"} size={22} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-md-on-surface font-inter">
+                  <h3 className="text-sm font-semibold text-md-on-surface font-inter">
                     {selectedCategoryTheme?.name || selectedCategory}
                   </h3>
                   <p className="text-xs text-md-on-surface-variant font-inter mt-0.5">
@@ -238,7 +238,7 @@ export function MobileAllocationView({
                     currency
                   )}
                 </p>
-                <span className="text-[10px] uppercase font-bold text-md-on-surface-variant font-inter">
+                <span className="text-[10px] uppercase font-semibold text-md-on-surface-variant font-inter">
                   Category Total
                 </span>
               </div>
@@ -353,7 +353,7 @@ export function MobileAllocationView({
             {/* ── Category Breakdown Cards with 3px Left Accent Bars ── */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
+                <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter">
                   Category Breakdown
                 </h3>
                 <span className="text-[11px] text-md-on-surface-variant font-inter">
@@ -420,7 +420,7 @@ export function MobileAllocationView({
                             backgroundColor: theme.containerTint,
                             color: theme.iconColor,
                           }}
-                          className="rounded-full px-2 py-0.5 text-[10px] font-bold font-inter"
+                          className="rounded-full px-2 py-0.5 text-[10px] font-semibold font-inter"
                         >
                           {cat.percentage}%
                         </span>
@@ -434,7 +434,7 @@ export function MobileAllocationView({
             {/* ── Top Merchant Card ── */}
             {topMerchant && (
               <div className="space-y-2 pt-1">
-                <h3 className="text-xs font-bold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
+                <h3 className="text-xs font-semibold tracking-[0.05em] uppercase text-md-on-surface-variant font-inter px-1">
                   Top Merchant
                 </h3>
                 <div className="flex items-center justify-between rounded-[24px] bg-md-surface-container border border-fiber-line dark:border-white/[0.06] p-4 md-card-shadow">
