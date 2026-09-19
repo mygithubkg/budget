@@ -96,7 +96,7 @@ export default function GroupDetailsPage() {
 
   const handleCopyInviteLink = () => {
     if (!group?.inviteCode) return;
-    const inviteUrl = `${window.location.origin}/groups/join/${group.inviteCode}`;
+    const inviteUrl = `${window.location.origin}/dashboard/friends/groups/join/${group.inviteCode}`;
     navigator.clipboard.writeText(inviteUrl);
     toast.success("Invite link copied to clipboard!");
   };
@@ -829,7 +829,7 @@ export default function GroupDetailsPage() {
                 >
                   <span className="truncate mr-2">
                     {typeof window !== "undefined"
-                      ? `${window.location.origin}/groups/join/${group.inviteCode}`
+                      ? `${window.location.origin}/dashboard/friends/groups/join/${group.inviteCode}`
                       : ""}
                   </span>
                   <Copy className="h-4 w-4 shrink-0 text-stamp-red" />

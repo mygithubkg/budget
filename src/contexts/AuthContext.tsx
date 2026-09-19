@@ -133,11 +133,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
-      setUser(authUser);
       if (authUser) {
+        try {
+          const token = await authUser.getIdToken();
+          document.cookie = `__session=${token}; path=/; max-age=${60 * 60 * 24 * 5}`;
+        } catch (e) {
+          console.error("Failed to get token for cookie", e);
+        }
         await initUserDocument(authUser);
+        setUser(authUser); // Important: set user AFTER cookie is written to avoid race condition
       } else {
+        document.cookie = `__session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         setUserProfile(null);
+        setUser(null);
       }
       setLoading(false);
     });
