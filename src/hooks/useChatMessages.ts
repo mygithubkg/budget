@@ -12,6 +12,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   Timestamp,
 } from "firebase/firestore";
 import { ChatMessage, ChatMessageStatus, ParsedExpense, StatusQueryResult } from "@/types";
@@ -77,6 +78,7 @@ export function useChatMessages() {
             groupId: data.groupId,
             modelUsed: data.modelUsed,
             error: data.error,
+            retryPrompt: data.retryPrompt,
           });
         });
 
@@ -122,6 +124,7 @@ export function useChatMessages() {
     if (message.groupId) dataToSave.groupId = message.groupId;
     if (message.modelUsed) dataToSave.modelUsed = message.modelUsed;
     if (message.error) dataToSave.error = message.error;
+    if (message.retryPrompt) dataToSave.retryPrompt = message.retryPrompt;
 
     await setDoc(docRef, dataToSave);
     return messageId;
@@ -160,11 +163,25 @@ export function useChatMessages() {
     await deleteDoc(docRef);
   };
 
+  /**
+   * Clear all active chat messages in the current ephemeral session
+   */
+  const clearMessages = async () => {
+    if (!user || messages.length === 0) return;
+    const batch = writeBatch(db);
+    messages.forEach((msg) => {
+      const docRef = doc(db, "users", user.uid, "chatMessages", msg.id);
+      batch.delete(docRef);
+    });
+    await batch.commit();
+  };
+
   return {
     messages,
     isLoading,
     addMessage,
     updateMessage,
     deleteMessage,
+    clearMessages,
   };
 }

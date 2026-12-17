@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "next-themes";
 import {
   BookOpen,
   ArrowRight,
@@ -11,21 +12,96 @@ import {
   Download,
   Key,
   ShieldCheck,
-  Zap,
   Users,
   CheckCircle2,
   Lock,
   Loader2,
   Menu,
   X,
+  Sun,
+  Moon,
+  ChevronDown,
+  Mic,
+  Camera,
 } from "lucide-react";
+
+interface DemoPreset {
+  id: string;
+  label: string;
+  prompt: string;
+  entries: {
+    category: string;
+    title: string;
+    amount: string;
+    tone: "negative" | "positive";
+  }[];
+  balanceAfter: string;
+}
+
+const DEMO_PRESETS: DemoPreset[] = [
+  {
+    id: "mixed",
+    label: "Bills + Split",
+    prompt: "Paid 2400 for electricity bill, 600 for groceries, and Sam owes 200 for coffee",
+    entries: [
+      { category: "Utilities & Bills", title: "Electricity Bill", amount: "−₹2,400.00", tone: "negative" },
+      { category: "Groceries", title: "Grocery Run", amount: "−₹600.00", tone: "negative" },
+      { category: "Friend Tab · Sam", title: "Coffee Split", amount: "+₹200.00 owed", tone: "positive" },
+    ],
+    balanceAfter: "₹64,150.00",
+  },
+  {
+    id: "dinner",
+    label: "Group Dinner",
+    prompt: "Dinner at Indigo 3600 split equally with Maya and Kabir",
+    entries: [
+      { category: "Food & Dining", title: "Your Share (1/3)", amount: "−₹1,200.00", tone: "negative" },
+      { category: "Friend Tab · Maya", title: "Dinner Split", amount: "+₹1,200.00 owed", tone: "positive" },
+      { category: "Friend Tab · Kabir", title: "Dinner Split", amount: "+₹1,200.00 owed", tone: "positive" },
+    ],
+    balanceAfter: "₹65,950.00",
+  },
+  {
+    id: "income",
+    label: "Salary + Rent",
+    prompt: "Received 95000 monthly salary and paid 22000 apartment rent",
+    entries: [
+      { category: "Salary / Income", title: "Monthly Salary", amount: "+₹95,000.00", tone: "positive" },
+      { category: "Rent & Housing", title: "Apartment Rent", amount: "−₹22,000.00", tone: "negative" },
+    ],
+    balanceAfter: "₹1,40,150.00",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Is my financial data private and encrypted?",
+    a: "Yes. Your ledger entries reside in access-controlled user accounts, personal AI keys (Groq, Gemini, Claude) are encrypted server-side with AES-256-GCM, and FinChat contains zero ad trackers or third-party data sharing.",
+  },
+  {
+    q: "Can I export my ledger statements anytime?",
+    a: "Yes. Generate client-side CSV, Excel (.xlsx), and formatted PDF passbook statements with custom date ranges directly from Settings.",
+  },
+  {
+    q: "How does Bring Your Own Key (BYOK) work?",
+    a: "You can connect your own Groq, Google Gemini, or Anthropic Claude API key in Settings. Requests route securely through the server without exposing credentials to the browser or adding usage markups.",
+  },
+  {
+    q: "Can I log expenses from Telegram or by voice?",
+    a: "Yes. Link @FinChatLedgerBot in Settings to log expenses or query balances from Telegram, or use voice dictation and receipt photo capture inside the web register.",
+  },
+];
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
+  const { theme, setTheme } = useTheme();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeDemoId, setActiveDemoId] = useState<string>("mixed");
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
-  // Authenticated users are automatically routed to the ledger
+  const activeDemo = DEMO_PRESETS.find((d) => d.id === activeDemoId) || DEMO_PRESETS[0];
+
   useEffect(() => {
     if (!loading && user) {
       if (!user.emailVerified && user.providerData.some((p) => p.providerId === "password")) {
@@ -51,294 +127,300 @@ export default function LandingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface">
-        <div className="flex items-center gap-2.5 text-xs font-jetbrains-mono text-on-surface-variant">
-          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          <span>Loading FinChat Ledger...</span>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="flex items-center gap-2.5 text-xs font-mono text-foreground-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          <span>Loading FinChat...</span>
         </div>
       </div>
     );
   }
 
-  // If user is authenticated, avoid flashing landing page while redirect executes
   if (user) {
     return null;
   }
 
   return (
-    <div className="relative min-h-screen bg-transparent text-on-surface selection:bg-primary/20 font-sans transition-colors">
-      {/* ========================================================================= */}
-      {/* 1. TOP NAVIGATION BAR */}
-      {/* ========================================================================= */}
-      <header className="sticky top-0 z-50 border-b border-outline-variant/40 dark:border-white/[0.08] bg-surface/85 backdrop-blur-xl transition-colors">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          {/* Logo */}
+    <div className="relative min-h-screen bg-transparent text-foreground selection:bg-accent/20">
+      {/* 1. STICKY HEADER */}
+      <header className="sticky top-0 z-50 border-b border-border bg-surface/85 backdrop-blur-xl transition-colors">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="flex items-center gap-3 group text-left cursor-pointer"
+            className="flex items-center gap-2.5 text-left cursor-pointer"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-on-primary font-display font-light text-base shadow-sm group-hover:scale-105 transition-transform">
-              <BookOpen className="h-4.5 w-4.5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+              <BookOpen className="h-4 w-4" strokeWidth={2} />
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-display text-xl font-light tracking-tight text-on-surface">
+              <span className="font-display text-xl font-medium tracking-tight text-foreground">
                 FinChat
               </span>
-              <span className="text-[10px] font-jetbrains-mono uppercase text-on-surface-variant px-2 py-0.5 border border-outline-variant/40 rounded-full bg-surface-container-low">
-                Ledger
+              <span className="text-[10px] font-mono uppercase tracking-wider text-foreground-muted px-2 py-0.5 border border-border rounded-md bg-surface-subtle">
+                Finance
               </span>
             </div>
           </button>
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs font-jetbrains-mono uppercase tracking-wider text-on-surface-variant">
+          <nav className="hidden md:flex items-center gap-7 text-xs font-mono uppercase tracking-wider text-foreground-muted">
             <button
               type="button"
               onClick={() => scrollToSection("features")}
-              className="hover:text-on-surface transition-colors py-1 cursor-pointer"
+              className="hover:text-foreground transition-colors py-2 cursor-pointer"
             >
-              Features
+              Capabilities
             </button>
             <button
               type="button"
               onClick={() => scrollToSection("how-it-works")}
-              className="hover:text-on-surface transition-colors py-1 cursor-pointer"
+              className="hover:text-foreground transition-colors py-2 cursor-pointer"
             >
-              How It Works
+              Workflow
             </button>
             <button
               type="button"
               onClick={() => scrollToSection("telegram")}
-              className="hover:text-on-surface transition-colors py-1 cursor-pointer"
+              className="hover:text-foreground transition-colors py-2 cursor-pointer"
             >
-              Telegram Sync
+              Telegram
             </button>
             <button
               type="button"
               onClick={() => scrollToSection("byok")}
-              className="hover:text-on-surface transition-colors py-1 cursor-pointer"
+              className="hover:text-foreground transition-colors py-2 cursor-pointer"
             >
-              BYOK Engine
+              BYOK
             </button>
             <button
               type="button"
               onClick={() => scrollToSection("faq")}
-              className="hover:text-on-surface transition-colors py-1 cursor-pointer"
+              className="hover:text-foreground transition-colors py-2 cursor-pointer"
             >
               FAQ
             </button>
           </nav>
 
-          {/* Header CTAs */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-subtle/60 hover:bg-surface-subtle text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
+              aria-label="Toggle color theme"
+              title="Toggle Light / Dark Mode"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4 text-accent" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => navigateTo("/login")}
-              className="px-4 py-2 text-xs font-jetbrains-mono text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+              className="px-3.5 h-10 text-xs font-mono font-medium text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
             >
               Sign In
             </button>
             <button
               type="button"
               onClick={() => navigateTo("/login?tab=signup")}
-              className="px-4 py-2 rounded-2xl bg-primary hover:bg-primary/90 text-xs font-jetbrains-mono font-bold text-on-primary transition-all shadow-sm flex items-center gap-1.5 hover:shadow cursor-pointer"
+              className="px-4 h-10 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Open Register</span>
+              <span>Get Started</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Mobile Hamburger Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 text-on-surface hover:text-primary rounded-xl"
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex sm:hidden items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground-muted hover:text-foreground"
+              aria-label="Toggle color theme"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4 text-accent" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="flex h-10 w-10 items-center justify-center text-foreground hover:bg-surface-subtle rounded-xl cursor-pointer"
+              aria-label="Toggle menu"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-outline-variant/40 bg-surface-container px-4 py-4 space-y-3 animate-in slide-in-from-top-2">
-            <nav className="flex flex-col space-y-2 text-xs font-jetbrains-mono uppercase text-on-surface-variant text-left">
-              <button
-                type="button"
-                onClick={() => scrollToSection("features")}
-                className="py-1.5 hover:text-on-surface text-left cursor-pointer"
-              >
-                Features
+          <div className="md:hidden border-t border-border bg-surface px-4 py-4 space-y-3">
+            <nav className="flex flex-col space-y-1 text-xs font-mono uppercase tracking-wider text-foreground-muted">
+              <button type="button" onClick={() => scrollToSection("features")} className="py-2.5 text-left hover:text-foreground cursor-pointer">
+                Capabilities
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("how-it-works")}
-                className="py-1.5 hover:text-on-surface text-left cursor-pointer"
-              >
-                How It Works
+              <button type="button" onClick={() => scrollToSection("how-it-works")} className="py-2.5 text-left hover:text-foreground cursor-pointer">
+                Workflow
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("telegram")}
-                className="py-1.5 hover:text-on-surface text-left cursor-pointer"
-              >
+              <button type="button" onClick={() => scrollToSection("telegram")} className="py-2.5 text-left hover:text-foreground cursor-pointer">
                 Telegram Sync
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("byok")}
-                className="py-1.5 hover:text-on-surface text-left cursor-pointer"
-              >
+              <button type="button" onClick={() => scrollToSection("byok")} className="py-2.5 text-left hover:text-foreground cursor-pointer">
                 BYOK Engine
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection("faq")}
-                className="py-1.5 hover:text-on-surface text-left cursor-pointer"
-              >
+              <button type="button" onClick={() => scrollToSection("faq")} className="py-2.5 text-left hover:text-foreground cursor-pointer">
                 FAQ
               </button>
             </nav>
-            <div className="pt-3 border-t border-outline-variant/40 flex flex-col gap-2">
+            <div className="pt-3 border-t border-border flex flex-col gap-2">
               <button
                 type="button"
                 onClick={() => navigateTo("/login")}
-                className="w-full text-center py-2.5 text-xs font-jetbrains-mono border border-outline-variant/40 rounded-2xl bg-surface-container-low text-on-surface font-medium cursor-pointer"
+                className="w-full h-11 text-xs font-mono border border-border rounded-xl bg-surface-subtle text-foreground font-medium cursor-pointer"
               >
                 Sign In
               </button>
               <button
                 type="button"
                 onClick={() => navigateTo("/login?tab=signup")}
-                className="w-full text-center py-2.5 text-xs font-jetbrains-mono font-bold bg-primary text-on-primary rounded-2xl shadow-sm cursor-pointer"
+                className="w-full h-11 text-xs font-semibold bg-primary text-primary-foreground rounded-xl shadow-xs cursor-pointer"
               >
-                Open Free Register
+                Get Started Free
               </button>
             </div>
           </div>
         )}
       </header>
 
-      {/* ========================================================================= */}
-      {/* 2. HERO SECTION */}
-      {/* ========================================================================= */}
-      <section className="relative pt-12 pb-16 md:pt-20 md:pb-24 overflow-hidden">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          {/* Tagline Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-outline-variant/40 dark:border-white/[0.08] bg-surface-container px-4 py-1.5 text-[11px] font-jetbrains-mono text-on-surface-variant uppercase tracking-wider shadow-xs">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>The Authentic Ruled Ledger Reimagined</span>
-          </div>
-
-          {/* Main Title */}
-          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-light tracking-tight text-on-surface leading-[1.15] max-w-4xl mx-auto">
-            The conversational ledger for people who{" "}
-            <span className="text-primary italic font-serif underline decoration-primary/40 decoration-wavy decoration-2">
-              hate budgeting apps.
-            </span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="mx-auto max-w-2xl text-base sm:text-lg font-sans text-on-surface-variant leading-relaxed">
-            Ditch the endless form dropdowns and messy spreadsheets. Just write or speak what you spent, who you split with, or what you earned in plain natural language.
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <button
-              type="button"
-              onClick={() => navigateTo("/login?tab=signup")}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 text-sm font-jetbrains-mono font-bold text-on-primary transition-all shadow-md flex items-center justify-center gap-2 group cursor-pointer"
-            >
-              <span>Open Your Free Ledger</span>
-              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection("demo")}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl border border-outline-variant/40 dark:border-white/[0.08] bg-surface-container hover:bg-surface-container-high text-sm font-jetbrains-mono text-on-surface transition-colors shadow-xs cursor-pointer"
-            >
-              See Live Register Demo
-            </button>
-          </div>
-
-          {/* Trust points */}
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-6 text-xs font-jetbrains-mono text-on-surface-variant">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-500" /> 100% Client-Side Exports
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Lock className="h-4 w-4 text-emerald-500" /> AES-256 Encrypted BYOK
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> No Ad Tracking or Data Selling
-            </span>
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* 3. HERO INTERACTIVE LEDGER SHOWCASE */}
-        {/* ========================================================================= */}
-        <div id="demo" className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-12 scroll-mt-24">
-          <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.08] bg-surface-container shadow-2xl overflow-hidden desktop-card-hover">
-            {/* Top Passbook Titlebar */}
-            <div className="flex items-center justify-between border-b border-outline-variant/40 dark:border-white/[0.06] bg-surface-container-low px-5 py-3 text-xs font-jetbrains-mono text-on-surface-variant">
-              <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-rose-500/80" />
-                <span className="h-3 w-3 rounded-full bg-amber-500/80" />
-                <span className="h-3 w-3 rounded-full bg-emerald-500/80" />
-                <span className="ml-2 font-semibold text-on-surface uppercase tracking-wider">
-                  FOLIO 2026-08 • REGISTER DEMO
-                </span>
-              </div>
-              <span className="text-emerald-500 font-semibold uppercase tracking-wider text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                AUTO-STAMPED
-              </span>
+      {/* 2. ASYMMETRIC SWISS BENTO HERO */}
+      <section className="relative pt-12 pb-16 md:pt-20 md:pb-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Column: Value Proposition */}
+          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-[11px] font-mono text-foreground-muted uppercase tracking-wider shadow-xs">
+              <span className="h-2 w-2 rounded-full bg-positive" />
+              <span>AI-Powered Expense Tracker</span>
             </div>
 
-            {/* Simulated Ruled Register Body */}
-            <div className="p-6 sm:p-8 space-y-6">
-              {/* User Message */}
-              <div className="flex items-start gap-3">
-                <div className="h-8 w-8 rounded-xl bg-primary text-on-primary flex items-center justify-center text-xs font-jetbrains-mono font-bold shrink-0 shadow-sm">
-                  YOU
-                </div>
-                <div className="rounded-2xl bg-surface-container-high border border-outline-variant/40 dark:border-white/[0.06] p-3.5 text-sm font-sans text-on-surface shadow-xs max-w-lg">
-                  &quot;Paid 2400 for electricity bill, 600 for grocery, and Sam owes 200 for coffee&quot;
-                </div>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.4rem] font-medium tracking-tight text-foreground leading-[1.08]">
+              The smart expense tracker for people who{" "}
+              <span className="italic text-accent">hate spreadsheets.</span>
+            </h1>
+
+            <p className="max-w-xl mx-auto lg:mx-0 text-base text-foreground-muted leading-relaxed">
+              Skip manual forms and cluttered sheets. Type, speak, or snap a receipt of what you spent, earned, or split with friends — FinChat organizes every transaction automatically.
+            </p>
+
+            <div className="pt-1 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+              <button
+                type="button"
+                onClick={() => navigateTo("/login?tab=signup")}
+                className="w-full sm:w-auto px-6 h-12 rounded-xl bg-primary hover:bg-primary/90 text-sm font-semibold text-primary-foreground transition-all shadow-xs flex items-center justify-center gap-2 group cursor-pointer"
+              >
+                <span>Get Started Free</span>
+                <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("features")}
+                className="w-full sm:w-auto px-6 h-12 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-sm font-medium text-foreground transition-colors cursor-pointer"
+              >
+                See Features
+              </button>
+            </div>
+
+            <div className="pt-3 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs font-mono text-foreground-muted">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-positive shrink-0" />
+                Client-Side Exports
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-positive shrink-0" />
+                AES-256 BYOK
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-positive shrink-0" />
+                Zero Ad Tracking
+              </span>
+            </div>
+          </div>
+
+          {/* Right Column: Interactive Register Folio Card */}
+          <div id="demo" className="lg:col-span-5 scroll-mt-24">
+            <div className="rounded-2xl border border-border bg-surface card-shadow overflow-hidden">
+              {/* Card Titlebar */}
+              <div className="flex items-center justify-between border-b border-border bg-surface-subtle px-4 py-3 text-[11px] font-mono text-foreground-muted">
+                <span className="font-semibold text-foreground uppercase tracking-wider">
+                  LIVE AI DEMO
+                </span>
+                <span className="text-positive font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-positive-soft border border-positive/20">
+                  AUTO-SAVED
+                </span>
               </div>
 
-              {/* Bot Response Stamp & Breakdown */}
-              <div className="space-y-3 pl-0 sm:pl-11">
-                <div className="flex items-center gap-2 text-xs font-jetbrains-mono uppercase text-primary font-bold">
-                  <Sparkles className="h-4 w-4" />
-                  <span>3 Transactions Extracted &amp; Posted to Passbook</span>
+              {/* Interactive Sample Switcher */}
+              <div className="px-4 py-2.5 border-b border-border flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {DEMO_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setActiveDemoId(preset.id)}
+                    className={`tab-card-3d px-3 py-1.5 text-[11px] font-mono whitespace-nowrap cursor-pointer ${
+                      activeDemoId === preset.id
+                        ? "tab-card-3d-active text-foreground font-semibold"
+                        : "text-foreground-muted hover:text-foreground"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Simulated Ruled Register Body */}
+              <div className="p-5 space-y-4">
+                <div className="flex items-start gap-2.5">
+                  <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
+                    YOU
+                  </div>
+                  <div className="rounded-xl bg-surface-subtle border border-border px-3.5 py-2.5 text-xs text-foreground leading-relaxed">
+                    &ldquo;{activeDemo.prompt}&rdquo;
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-jetbrains-mono text-xs">
-                  <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 dark:border-white/[0.06] space-y-1">
-                    <div className="text-on-surface-variant text-[10px] uppercase">Bills &amp; Utilities</div>
-                    <div className="font-semibold text-on-surface text-sm">Electricity Bill</div>
-                    <div className="font-semibold text-rose-500">-₹2,400.00</div>
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase text-accent font-semibold">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>{activeDemo.entries.length} Transactions Ready to Save</span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 dark:border-white/[0.06] space-y-1">
-                    <div className="text-on-surface-variant text-[10px] uppercase">Food &amp; Dining</div>
-                    <div className="font-semibold text-on-surface text-sm">Grocery</div>
-                    <div className="font-semibold text-rose-500">-₹600.00</div>
+                  <div className="divide-y divide-border rounded-xl border border-border bg-background/60">
+                    {activeDemo.entries.map((entry, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between px-3.5 py-2.5 text-xs gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-medium text-foreground truncate">{entry.title}</div>
+                          <div className="text-[10px] font-mono uppercase text-foreground-muted truncate">
+                            {entry.category}
+                          </div>
+                        </div>
+                        <span
+                          className={`font-mono font-semibold whitespace-nowrap ${
+                            entry.tone === "positive" ? "text-positive" : "text-negative"
+                          }`}
+                        >
+                          {entry.amount}
+                        </span>
+                      </div>
+                    ))}
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 dark:border-white/[0.06] space-y-1">
-                    <div className="text-on-surface-variant text-[10px] uppercase">Friend Debt (Sam)</div>
-                    <div className="font-semibold text-on-surface text-sm">Coffee Split</div>
-                    <div className="font-semibold text-emerald-500">+₹200.00 (Owed)</div>
+                  <div className="flex items-center justify-between border-t border-border pt-3 text-xs font-mono">
+                    <span className="text-foreground-muted">Running Balance</span>
+                    <span className="font-bold text-foreground text-sm">
+                      {activeDemo.balanceAfter}
+                    </span>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-outline-variant/40 dark:border-white/[0.06] pt-3.5 text-xs font-jetbrains-mono text-on-surface-variant">
-                  <span>Passbook Balance After Posting:</span>
-                  <span className="font-semibold text-on-surface text-base">₹64,150.00</span>
                 </div>
               </div>
             </div>
@@ -346,175 +428,171 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 4. CORE CAPABILITIES (6 KEY FEATURES) */}
-      {/* ========================================================================= */}
-      <section id="features" className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] bg-surface-container-low/60 scroll-mt-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="text-xs font-jetbrains-mono uppercase text-primary font-bold tracking-wider">
-              Comprehensive Financial Control
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
-              Engineered like a fine physical ledger, powered for speed.
-            </h2>
-            <p className="text-sm font-sans text-on-surface-variant">
-              Everything you need to master your personal economy without cumbersome spreadsheets.
+      {/* 3. BENTO CAPABILITIES GRID */}
+      <section
+        id="features"
+        className="py-16 md:py-24 border-t border-border bg-surface-subtle/45 scroll-mt-20"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <span className="text-[11px] font-mono uppercase text-accent font-semibold tracking-wider">
+                Core Capabilities
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-tight text-foreground">
+                Simple as texting, clear as a dashboard.
+              </h2>
+            </div>
+            <p className="text-sm text-foreground-muted max-w-sm">
+              Every transaction, split, and insight stays in sync across web, mobile app, and Telegram.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Feature 1 */}
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3.5 desktop-card-hover">
-              <div className="h-11 w-11 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <Sparkles className="h-5 w-5" />
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-4 sm:gap-5">
+            {/* Bento 1: Wide */}
+            <div className="md:col-span-3 p-6 rounded-2xl border border-border bg-surface space-y-3 desktop-card-hover">
+              <div className="flex items-center justify-between">
+                <div className="h-10 w-10 rounded-xl bg-accent-soft border border-accent/20 flex items-center justify-center text-accent">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px] font-mono text-foreground-muted">
+                  <Mic className="h-3.5 w-3.5" />
+                  <Camera className="h-3.5 w-3.5" />
+                  <span>Text · Voice · Receipt</span>
+                </div>
               </div>
-              <h3 className="font-display text-lg font-light text-on-surface">
-                Multi-Expense AI Register
+              <h3 className="text-base font-semibold text-foreground">
+                Chat, Voice &amp; Receipt Entry
               </h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Log multiple items in a single breath. FinChat categorizes, itemizes, and posts each entry individually to your accounts with zero friction.
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Add several expenses, categories, and friend splits in one message or receipt photo. FinChat separates and saves every item cleanly.
               </p>
             </div>
 
-            {/* Feature 2 */}
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3.5 desktop-card-hover">
-              <div className="h-11 w-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
+            {/* Bento 2: Wide */}
+            <div className="md:col-span-3 p-6 rounded-2xl border border-border bg-surface space-y-3 desktop-card-hover">
+              <div className="h-10 w-10 rounded-xl bg-positive-soft border border-positive/20 flex items-center justify-center text-positive">
                 <BookOpen className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-light text-on-surface">
-                Ruled Ledger Passbook
+              <h3 className="text-base font-semibold text-foreground">
+                Dashboard &amp; Spending Insights
               </h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Experience authentic double-entry visual accounting. Track debits, credits, running balances, and category breakdowns with instant clarity.
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Track income, expenses, monthly savings rate, category totals, cash forecasts, and market watchlists in one clear dashboard.
               </p>
             </div>
 
-            {/* Feature 3 */}
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3.5 desktop-card-hover">
-              <div className="h-11 w-11 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
+            {/* Bento 3 */}
+            <div className="md:col-span-2 p-6 rounded-2xl border border-border bg-surface space-y-3 desktop-card-hover">
+              <div className="h-10 w-10 rounded-xl bg-warning-soft border border-warning/20 flex items-center justify-center text-warning">
                 <Users className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-light text-on-surface">
-                Friend Splits &amp; Debt Tabs
+              <h3 className="text-base font-semibold text-foreground">
+                Friends &amp; Trip Splits
               </h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Never lose track of who paid for dinner. Maintain running tabs for friends, see who owes whom, and record settlements in one tap.
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Automatic split calculation, debt simplification across groups, shareable statements, and one-tap settlements.
               </p>
             </div>
 
-            {/* Feature 4 */}
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3.5 desktop-card-hover">
-              <div className="h-11 w-11 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-500">
+            {/* Bento 4 */}
+            <div className="md:col-span-2 p-6 rounded-2xl border border-border bg-surface space-y-3 desktop-card-hover">
+              <div className="h-10 w-10 rounded-xl bg-info-soft border border-info/20 flex items-center justify-center text-info">
                 <Send className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-light text-on-surface">
+              <h3 className="text-base font-semibold text-foreground">
                 Instant Telegram Sync
               </h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Connect your account to @FinChatLedgerBot on Telegram. Log coffee on-the-go or check your balance right from your messaging app.
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Message @FinChatLedgerBot while out and about to record expenses or query your balance without opening the web app.
               </p>
             </div>
 
-            {/* Feature 5 */}
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3.5 desktop-card-hover">
-              <div className="h-11 w-11 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500">
-                <Key className="h-5 w-5" />
-              </div>
-              <h3 className="font-display text-lg font-light text-on-surface">
-                Bring Your Own Key (BYOK)
-              </h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Use your personal API keys from Groq, Gemini, or Claude. Keys are encrypted with AES-256-GCM and never exposed to the browser.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3.5 desktop-card-hover">
-              <div className="h-11 w-11 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500">
+            {/* Bento 5 */}
+            <div className="md:col-span-2 p-6 rounded-2xl border border-border bg-surface space-y-3 desktop-card-hover">
+              <div className="h-10 w-10 rounded-xl bg-surface-subtle border border-border flex items-center justify-center text-foreground">
                 <Download className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-lg font-light text-on-surface">
-                Client-Side Exports &amp; Imports
+              <h3 className="text-base font-semibold text-foreground">
+                Smart Import &amp; Client Exports
               </h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Export custom date-range statements as CSV, Excel (.xlsx), or PDF passbooks. Import historical bank notes with AI deduplication.
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Import CSV/Excel bank statements with AI duplicate detection, and export clean PDF, Excel, or CSV passbooks anytime.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 5. 3-STEP "HOW IT WORKS" */}
-      {/* ========================================================================= */}
-      <section id="how-it-works" className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] scroll-mt-24">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-3 max-w-xl mx-auto">
-            <span className="text-xs font-jetbrains-mono uppercase text-primary font-bold tracking-wider">
-              Simplicity First
+      {/* 4. 3-STEP WORKFLOW */}
+      <section id="how-it-works" className="py-16 md:py-24 border-t border-border scroll-mt-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center space-y-2 max-w-xl mx-auto">
+            <span className="text-[11px] font-mono uppercase text-accent font-semibold tracking-wider">
+              3-Step Workflow
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
-              How FinChat Works in 3 Steps
+            <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-tight text-foreground">
+              From plain words to reconciled ledger
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3 desktop-card-hover">
-              <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-jetbrains-mono font-bold">
-                STEP 01
-              </span>
-              <h3 className="font-display text-lg font-light text-on-surface">Speak or Type</h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Tell the assistant what you bought, who you split with, or any income you earned in natural conversational language.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3 desktop-card-hover">
-              <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-jetbrains-mono font-bold">
-                STEP 02
-              </span>
-              <h3 className="font-display text-lg font-light text-on-surface">Instant AI Parsing</h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                FinChat separates amounts, matches categories, calculates friend splits, and formats clean ledger cards.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-3 desktop-card-hover">
-              <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-jetbrains-mono font-bold">
-                STEP 03
-              </span>
-              <h3 className="font-display text-lg font-light text-on-surface">Passbook Posting</h3>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Your Ledger updates in real time with running totals, debt tabs, analytics graphs, and downloadable PDF statements.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[
+              {
+                step: "01",
+                title: "Speak, Snap, or Type",
+                desc: "Describe expenses, income, or splits naturally via chat, voice dictation, receipt photo, or Telegram.",
+              },
+              {
+                step: "02",
+                title: "Structured Extraction",
+                desc: "Your configured AI engine separates line items, matches existing categories, and calculates net shares.",
+              },
+              {
+                step: "03",
+                title: "Reconciled Passbook",
+                desc: "Entries post immediately to your balance register, friend tabs, cash-flow charts, and exportable statements.",
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="p-6 rounded-2xl border border-border bg-surface space-y-3 desktop-card-hover"
+              >
+                <span className="inline-block px-2.5 py-1 rounded-lg bg-surface-subtle border border-border text-accent text-xs font-mono font-semibold">
+                  STEP {item.step}
+                </span>
+                <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+                <p className="text-xs text-foreground-muted leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 6. TELEGRAM INTEGRATION SHOWCASE */}
-      {/* ========================================================================= */}
-      <section id="telegram" className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] bg-surface-container-low/60 scroll-mt-24">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.08] bg-surface-container p-6 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-8 desktop-card-hover">
+      {/* 5. TELEGRAM & BYOK SPOTLIGHTS */}
+      <section
+        id="telegram"
+        className="py-16 md:py-24 border-t border-border bg-surface-subtle/45 scroll-mt-20"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="rounded-2xl border border-border bg-surface p-6 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-8 card-shadow">
             <div className="space-y-4 max-w-md">
-              <div className="inline-flex items-center gap-2 text-xs font-jetbrains-mono uppercase text-primary font-bold">
-                <Send className="h-4 w-4" />
-                <span>Mobile Freedom</span>
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-accent font-semibold">
+                <Send className="h-3.5 w-3.5" />
+                <span>Pocket Sync</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-on-surface">
-                Your Ledger in Your Pocket via Telegram
+              <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-foreground">
+                Log on the move via Telegram
               </h2>
-              <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                Walking out of a restaurant? Just send a quick text or voice note to @FinChatLedgerBot. Your web ledger syncs seamlessly in milliseconds.
+              <p className="text-xs sm:text-sm text-foreground-muted leading-relaxed">
+                Stepping out of a cafe or transit gate? Send a quick message to{" "}
+                <span className="font-mono text-foreground">@FinChatLedgerBot</span> and watch your web ledger update in real time.
               </p>
-              <div className="pt-2">
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => navigateTo("/login?tab=signup")}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-xs font-jetbrains-mono font-bold text-on-primary hover:bg-primary/90 transition-colors shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-primary text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
                 >
                   <span>Connect Telegram Bot</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -522,142 +600,137 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Telegram simulated card */}
-            <div className="w-full max-w-sm rounded-2xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container-low p-4 space-y-3 font-jetbrains-mono text-xs shadow-md">
-              <div className="flex items-center gap-2 border-b border-outline-variant/40 pb-2.5 text-[11px] text-on-surface-variant">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="font-semibold text-on-surface">@FinChatLedgerBot</span>
+            <div className="w-full max-w-sm rounded-2xl border border-border bg-background p-4 space-y-3 font-mono text-xs">
+              <div className="flex items-center gap-2 border-b border-border pb-2.5 text-[11px] text-foreground-muted">
+                <span className="h-2 w-2 rounded-full bg-positive" />
+                <span className="font-semibold text-foreground">@FinChatLedgerBot</span>
               </div>
-              <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/40 text-on-surface">
-                &quot;Spent 120 on metro card&quot;
+              <div className="p-3 rounded-xl bg-surface border border-border text-foreground">
+                &ldquo;Spent 120 on metro card&rdquo;
               </div>
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-on-surface space-y-1">
-                <div className="font-semibold text-emerald-500 text-[11px] uppercase flex items-center gap-1">
+              <div className="p-3 rounded-xl bg-positive-soft border border-positive/25 text-foreground space-y-1">
+                <div className="font-semibold text-positive text-[11px] uppercase flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Recorded to Travel</span>
+                  <span>Posted to Travel</span>
                 </div>
-                <div>Amount: -₹120.00</div>
-                <div className="text-[10px] text-on-surface-variant">Balance: ₹64,030.00</div>
+                <div>Amount: −₹120.00</div>
+                <div className="text-[10px] text-foreground-muted">Balance: ₹64,030.00</div>
               </div>
+            </div>
+          </div>
+
+          <div
+            id="byok"
+            className="rounded-2xl border border-border bg-surface p-6 sm:p-10 text-center space-y-5 scroll-mt-24"
+          >
+            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase text-accent font-semibold">
+              <Key className="h-3.5 w-3.5" />
+              <span>Zero-Markup AI Engine</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-foreground">
+              Bring Your Own API Key (BYOK)
+            </h2>
+            <p className="text-xs sm:text-sm text-foreground-muted max-w-xl mx-auto leading-relaxed">
+              Plug in your personal Groq, Google Gemini, or Anthropic Claude key. Keys are AES-256-GCM encrypted server-side and never exposed to the browser.
+            </p>
+            <div className="pt-1 flex flex-wrap justify-center gap-2.5 font-mono text-xs">
+              <span className="px-4 py-2 rounded-xl border border-border bg-surface-subtle text-foreground">
+                Groq · Llama 3.3 70B
+              </span>
+              <span className="px-4 py-2 rounded-xl border border-border bg-surface-subtle text-foreground">
+                Google Gemini · Flash &amp; Pro
+              </span>
+              <span className="px-4 py-2 rounded-xl border border-border bg-surface-subtle text-foreground">
+                Anthropic Claude · Sonnet &amp; Haiku
+              </span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 7. BYOK ENGINE HIGHLIGHT */}
-      {/* ========================================================================= */}
-      <section id="byok" className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] scroll-mt-24">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 text-xs font-jetbrains-mono uppercase text-primary font-bold">
-            <Key className="h-4 w-4" />
-            <span>Power User Flexibility</span>
-          </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
-            Bring Your Own AI Key
-          </h2>
-          <p className="text-sm font-sans text-on-surface-variant max-w-xl mx-auto leading-relaxed">
-            Want to use your personal Groq, Google Gemini, or Anthropic Claude API key? FinChat supports zero-markup key configuration encrypted directly on our secure server.
-          </p>
-          <div className="pt-2 flex flex-wrap justify-center gap-3 font-jetbrains-mono text-xs">
-            <span className="px-4 py-2 rounded-2xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container shadow-xs">
-              Groq (Llama 3.3 70B)
-            </span>
-            <span className="px-4 py-2 rounded-2xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container shadow-xs">
-              Google Gemini (2.5 Flash &amp; Pro)
-            </span>
-            <span className="px-4 py-2 rounded-2xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container shadow-xs">
-              Anthropic Claude (3.5 Sonnet &amp; Haiku)
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 8. FAQ PREVIEW */}
-      {/* ========================================================================= */}
-      <section id="faq" className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] bg-surface-container-low/60 scroll-mt-24">
+      {/* 6. ACCORDION FAQ */}
+      <section id="faq" className="py-16 md:py-24 border-t border-border scroll-mt-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="text-center space-y-2">
-            <h2 className="font-display text-3xl font-light tracking-tight text-on-surface">
+            <h2 className="font-display text-3xl font-medium tracking-tight text-foreground">
               Frequently Asked Questions
             </h2>
-            <p className="text-xs font-jetbrains-mono uppercase text-on-surface-variant">
-              Clear answers to common questions
+            <p className="text-xs font-mono uppercase text-foreground-muted tracking-wider">
+              Privacy, exports &amp; AI key control
             </p>
           </div>
 
-          <div className="space-y-4 font-sans text-xs">
-            <div className="p-5 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-2 desktop-card-hover">
-              <h3 className="font-semibold text-on-surface text-sm">Is my financial data secure?</h3>
-              <p className="text-on-surface-variant leading-relaxed">
-                Yes. Your records are stored in secure, access-controlled accounts. Your API keys are encrypted with AES-256-GCM. We never sell your data or serve third-party ads.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-2 desktop-card-hover">
-              <h3 className="font-semibold text-on-surface text-sm">Can I export my transactions anytime?</h3>
-              <p className="text-on-surface-variant leading-relaxed">
-                Absolutely. You can export complete statements as CSV, Excel (.xlsx), or PDF files right from the Settings page with full date range control.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container space-y-2 desktop-card-hover">
-              <h3 className="font-semibold text-on-surface text-sm">Do I need a paid subscription?</h3>
-              <p className="text-on-surface-variant leading-relaxed">
-                FinChat is completely free to start out-of-the-box. You can also plug in your own API key for unlimited personal headroom.
-              </p>
-            </div>
+          <div className="divide-y divide-border rounded-2xl border border-border bg-surface overflow-hidden">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div key={idx}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-foreground hover:bg-surface-subtle/60 transition-colors cursor-pointer"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 text-xs text-foreground-muted leading-relaxed">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 9. BOTTOM CALL TO ACTION */}
-      {/* ========================================================================= */}
-      <section className="py-16 md:py-24 border-t border-outline-variant/40 dark:border-white/[0.08] text-center">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-6">
-          <h2 className="font-display text-3xl sm:text-4xl font-light tracking-tight text-on-surface">
-            Start your personal ledger today.
+      {/* 7. BOTTOM CTA & FOOTER */}
+      <section className="py-16 md:py-20 border-t border-border bg-surface-subtle/45 text-center">
+        <div className="mx-auto max-w-2xl px-4 sm:px-6 space-y-5">
+          <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-tight text-foreground">
+            Start tracking smarter today.
           </h2>
-          <p className="text-sm font-sans text-on-surface-variant max-w-md mx-auto">
-            Experience the clarity of a physical account register paired with modern conversational speed.
+          <p className="text-sm text-foreground-muted">
+            Clear personal finance totals paired with effortless AI chat tracking.
           </p>
-          <div className="pt-2">
+          <div>
             <button
               type="button"
               onClick={() => navigateTo("/login?tab=signup")}
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 text-sm font-jetbrains-mono font-bold text-on-primary transition-all shadow-md hover:shadow-lg cursor-pointer"
+              className="inline-flex items-center gap-2 px-7 h-12 rounded-xl bg-primary hover:bg-primary/90 text-sm font-semibold text-primary-foreground transition-all shadow-xs cursor-pointer"
             >
-              <span>Open Free Register</span>
+              <span>Get Started Free</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* 10. FOOTER */}
-      {/* ========================================================================= */}
-      <footer className="border-t border-outline-variant/40 dark:border-white/[0.08] bg-surface-container-low py-8 text-xs font-jetbrains-mono text-on-surface-variant">
+      <footer className="border-t border-border bg-surface py-8 text-xs font-mono text-foreground-muted">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-on-surface">FinChat Ledger</span>
-            <span>&bull; Physical Account Register Reimagined</span>
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-accent" />
+            <span className="font-semibold text-foreground">FinChat</span>
+            <span>· Smart Expense &amp; Split Tracker</span>
           </div>
           <div className="flex items-center gap-6">
             <button
               type="button"
               onClick={() => navigateTo("/login")}
-              className="hover:text-on-surface transition-colors cursor-pointer"
+              className="hover:text-foreground transition-colors cursor-pointer"
             >
               Sign In
             </button>
             <button
               type="button"
               onClick={() => navigateTo("/login?tab=signup")}
-              className="hover:text-on-surface transition-colors cursor-pointer"
+              className="hover:text-foreground transition-colors cursor-pointer"
             >
               Register
             </button>

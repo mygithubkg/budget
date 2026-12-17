@@ -12,49 +12,43 @@ export default function OfflinePage() {
   };
 
   return (
-    <main className="min-h-screen bg-paper-bg flex flex-col items-center justify-center p-4 sm:p-6 text-ink-text selection:bg-stamp-red/20">
-      <div className="max-w-md w-full bg-paper-card border border-fiber-line shadow-ledger-sm rounded-lg p-6 sm:p-8 text-center relative overflow-hidden">
-        {/* Ledger Red Margin Indicator */}
-        <div className="absolute top-0 bottom-0 left-4 w-0.5 bg-stamp-red/40 hidden sm:block" />
-
-        {/* Ink-stamp badge (greyed out) */}
-        <div className="w-16 h-16 rounded-full bg-paper-rule/60 border border-fiber-line flex items-center justify-center mx-auto mb-5 text-ink-muted">
-          <WifiOff className="w-8 h-8 opacity-70" />
+    <main className="min-h-screen bg-background flex flex-col items-center justify-center p-4 sm:p-6 text-foreground">
+      <div className="max-w-md w-full bg-surface border border-border card-shadow rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden">
+        <div className="w-14 h-14 rounded-2xl bg-surface-subtle border border-border flex items-center justify-center mx-auto mb-5 text-foreground-muted">
+          <WifiOff className="w-7 h-7" />
         </div>
 
-        {/* Header with Ledger typography */}
         <div className="flex items-center justify-center gap-2 mb-2">
-          <BookOpen className="w-4 h-4 text-stamp-red" />
-          <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">
-            FinChat Offline Register
+          <BookOpen className="w-4 h-4 text-accent" />
+          <span className="font-mono text-[11px] uppercase tracking-widest text-foreground-muted">
+            FinChat Offline
           </span>
         </div>
 
-        <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink-text mb-3">
+        <h1 className="font-display text-2xl sm:text-3xl font-medium text-foreground mb-3">
           You&apos;re Offline
         </h1>
 
-        <p className="text-sm sm:text-base text-ink-muted leading-relaxed mb-6">
-          Your last-loaded data is still here — new entries will automatically
-          sync with your ledger once you&apos;re back online.
+        <p className="text-sm text-foreground-muted leading-relaxed mb-6">
+          Your recent transactions remain available — new entries will sync automatically once your connection returns.
         </p>
 
-        {/* Ruled separation line */}
-        <div className="h-px bg-paper-rule my-6" />
+        <div className="h-px bg-border my-6" />
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
+            type="button"
             onClick={handleRetry}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-stamp-red hover:bg-stamp-red-hover text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-stamp-red/40"
+            className="w-full sm:w-auto h-11 inline-flex items-center justify-center gap-2 px-5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
-            Check Connection
+            <span>Check Connection</span>
           </button>
           <Link
             href="/chat"
-            className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 bg-paper-rule/50 hover:bg-paper-rule text-ink-text border border-fiber-line rounded-md text-sm font-medium transition-colors"
+            className="w-full sm:w-auto h-11 inline-flex items-center justify-center px-5 bg-surface-subtle hover:bg-surface-hover text-foreground border border-border rounded-xl text-xs font-medium transition-colors"
           >
-            Back to Chat
+            Open AI Chat
           </Link>
         </div>
       </div>

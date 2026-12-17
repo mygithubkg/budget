@@ -185,57 +185,57 @@ export function AIProviderCard() {
   };
 
   return (
-    <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-sm space-y-4 text-ink-text">
-      <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
+    <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-4 text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <Cpu className="h-4 w-4 text-stamp-red" />
-          <h2 className="font-display text-base font-light text-ink-text">
-            AI Provider (Bring Your Own Key)
+          <Cpu className="h-4 w-4 text-accent" />
+          <h2 className="font-display text-lg font-medium text-foreground">
+            AI Provider (Own API Key)
           </h2>
         </div>
         {isSet ? (
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-thrive-green border border-thrive-green/30 bg-thrive-green/5 px-2 py-0.5 rounded-[3px]">
-            <CheckCircle2 className="h-3 w-3" /> Custom Key Active
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-positive border border-positive/30 bg-positive-soft px-2.5 py-0.5 rounded-full">
+            <CheckCircle2 className="h-3.5 w-3.5" /> Custom Key Active
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase text-muted-text border border-fiber-line bg-paper-bg px-2 py-0.5 rounded-[3px]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-foreground-muted border border-border bg-surface-subtle px-2.5 py-0.5 rounded-full">
             FinChat Default
           </span>
         )}
       </div>
 
-      <p className="text-xs font-sans text-muted-text leading-relaxed">
-        Power the AI Register with your personal API key from Groq, Google Gemini, or Anthropic Claude.
-        Your key is encrypted on the server with AES-256-GCM and never shared or logged.
+      <p className="text-xs text-foreground-muted leading-relaxed">
+        Use your own API key from Groq, Google Gemini, or Anthropic Claude for AI Chat.
+        Your key is encrypted on the server with AES-256-GCM and never shared.
       </p>
 
       {loading ? (
-        <div className="py-6 flex items-center justify-center gap-2 text-xs font-mono text-muted-text">
-          <Loader2 className="h-4 w-4 animate-spin text-stamp-red" />
-          Loading configuration...
+        <div className="py-6 flex items-center justify-center gap-2 text-xs font-mono text-foreground-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          Loading AI settings...
         </div>
       ) : isSet && !isEditing ? (
         /* Configured State View */
-        <div className="rounded-lg border border-fiber-line bg-paper-bg p-4 space-y-3">
+        <div className="rounded-xl border border-border bg-surface-subtle/60 p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase font-mono text-ink-text">
+                <span className="text-xs font-bold uppercase font-mono text-foreground">
                   {currentProvider === "groq"
                     ? "Groq"
                     : currentProvider === "gemini"
                     ? "Google Gemini"
                     : "Anthropic Claude"}
                 </span>
-                <span className="text-[10px] font-mono text-muted-text px-1.5 py-0.2 border border-fiber-line rounded-[2px] bg-card-bg">
+                <span className="text-[11px] font-mono text-foreground-muted px-2 py-0.5 border border-border rounded-md bg-surface">
                   {currentModel}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-xs font-mono text-muted-text">
+              <div className="flex items-center gap-2 text-xs font-mono text-foreground-muted">
                 <Key className="h-3 w-3" />
                 <span>••••••••••••{last4}</span>
-                <span className="text-[10px] text-thrive-green flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3" /> AES-256 Encrypted
+                <span className="text-[11px] text-positive flex items-center gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Encrypted
                 </span>
               </div>
             </div>
@@ -244,7 +244,7 @@ export function AIProviderCard() {
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="px-3 py-1.5 rounded-lg border border-fiber-line bg-card-bg hover:bg-paper-bg text-xs font-mono text-ink-text transition-colors"
+                className="px-3.5 h-9 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-xs font-semibold text-foreground transition-colors cursor-pointer"
               >
                 Change Key
               </button>
@@ -252,8 +252,8 @@ export function AIProviderCard() {
                 type="button"
                 onClick={handleRemove}
                 disabled={saving}
-                className="p-1.5 rounded-lg border border-stamp-red/30 hover:border-stamp-red text-stamp-red hover:bg-stamp-red/5 text-xs transition-colors"
-                title="Revert to default"
+                className="h-9 px-3 rounded-xl border border-negative/30 hover:border-negative text-negative hover:bg-negative-soft text-xs transition-colors cursor-pointer"
+                title="Switch back to FinChat default"
               >
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
               </button>
@@ -263,44 +263,40 @@ export function AIProviderCard() {
       ) : (
         /* Edit / Setup Form */
         <form onSubmit={handleSave} className="space-y-4 pt-1">
-          {/* Mode Selector */}
-          <div className="grid grid-cols-2 gap-2">
+          {/* 3D Mode Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setMode("default")}
-              className={`p-3 rounded-lg border text-left transition-all ${
-                mode === "default"
-                  ? "border-stamp-red bg-stamp-red/5 ring-1 ring-stamp-red"
-                  : "border-fiber-line bg-paper-bg hover:bg-card-bg"
+              className={`tab-card-3d p-3.5 text-left cursor-pointer ${
+                mode === "default" ? "tab-card-3d-active" : ""
               }`}
             >
-              <div className="text-xs font-light font-display text-ink-text">FinChat Default</div>
-              <div className="text-[11px] font-sans text-muted-text mt-0.5">
-                Zero setup required. Ready out-of-the-box.
+              <div className="text-sm font-semibold text-foreground">FinChat Default</div>
+              <div className="text-xs text-foreground-muted mt-0.5">
+                Zero setup required. Ready out of the box.
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => setMode("custom")}
-              className={`p-3 rounded-lg border text-left transition-all ${
-                mode === "custom"
-                  ? "border-stamp-red bg-stamp-red/5 ring-1 ring-stamp-red"
-                  : "border-fiber-line bg-paper-bg hover:bg-card-bg"
+              className={`tab-card-3d p-3.5 text-left cursor-pointer ${
+                mode === "custom" ? "tab-card-3d-active" : ""
               }`}
             >
-              <div className="text-xs font-light font-display text-ink-text">Custom API Key</div>
-              <div className="text-[11px] font-sans text-muted-text mt-0.5">
-                Use your Groq, Gemini, or Claude key.
+              <div className="text-sm font-semibold text-foreground">Custom API Key</div>
+              <div className="text-xs text-foreground-muted mt-0.5">
+                Use your own Groq, Gemini, or Claude key.
               </div>
             </button>
           </div>
 
           {mode === "custom" && (
-            <div className="space-y-4 rounded-lg border border-fiber-line bg-paper-bg p-4">
+            <div className="space-y-4 rounded-xl border border-border bg-surface-subtle/50 p-4">
               {/* Provider Selection */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase text-muted-text">
+                <label className="text-[11px] font-mono uppercase text-foreground-muted block">
                   Choose Provider
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -309,10 +305,10 @@ export function AIProviderCard() {
                       key={prov}
                       type="button"
                       onClick={() => handleProviderChange(prov)}
-                      className={`py-2 px-2.5 rounded-lg border text-xs font-mono font-medium capitalize text-center transition-all ${
+                      className={`h-10 px-2.5 rounded-xl border text-xs font-mono font-semibold text-center transition-all cursor-pointer ${
                         selectedProvider === prov
-                          ? "border-stamp-red bg-card-bg text-ink-text font-bold shadow-sm"
-                          : "border-fiber-line bg-paper-bg text-muted-text hover:text-ink-text"
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-border bg-surface text-foreground-muted hover:text-foreground"
                       }`}
                     >
                       {prov === "gemini" ? "Google Gemini" : prov === "claude" ? "Claude" : "Groq"}
@@ -323,13 +319,13 @@ export function AIProviderCard() {
 
               {/* Model Selection */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase text-muted-text">
+                <label className="text-[11px] font-mono uppercase text-foreground-muted block">
                   Select Model
                 </label>
                 <select
                   value={selectedModel}
                   onChange={(e) => setSelectedModel(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-fiber-line bg-card-bg px-3 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none"
+                  className="w-full h-10 rounded-xl border border-border bg-surface px-3 text-xs font-mono text-foreground focus:border-accent focus:outline-none"
                 >
                   {BYOK_MODEL_OPTIONS[selectedProvider].map((m) => (
                     <option key={m.id} value={m.id}>
@@ -342,16 +338,16 @@ export function AIProviderCard() {
               {/* API Key Input */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-mono uppercase text-muted-text">
+                  <label className="text-[11px] font-mono uppercase text-foreground-muted">
                     API Key
                   </label>
                   <a
                     href={getProviderPortalUrl(selectedProvider)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[10px] font-mono text-stamp-red hover:underline flex items-center gap-1"
+                    className="text-[11px] font-mono text-accent hover:underline flex items-center gap-1"
                   >
-                    Get {selectedProvider.toUpperCase()} key <ExternalLink className="h-2.5 w-2.5" />
+                    Get {selectedProvider.toUpperCase()} key <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
                 <div className="relative">
@@ -366,22 +362,22 @@ export function AIProviderCard() {
                     }
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-fiber-line bg-card-bg px-3 pr-10 text-xs font-mono text-ink-text placeholder:text-muted-text/50 focus:border-stamp-red focus:outline-none"
+                    className="w-full h-10 rounded-xl border border-border bg-surface px-3 pr-10 text-xs font-mono text-foreground placeholder:text-foreground-subtle focus:border-accent focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowKey(!showKey)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-text hover:text-ink-text"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground cursor-pointer"
                   >
-                    {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-start gap-2 text-[11px] text-muted-text font-sans bg-card-bg/60 p-2.5 rounded-lg border border-fiber-line">
-                <Info className="h-3.5 w-3.5 text-stamp-red shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 text-xs text-foreground-muted bg-surface p-3 rounded-xl border border-border">
+                <Info className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                 <span>
-                  FinChat encrypts this key with AES-256-GCM before writing to the secure server store. It is decrypted strictly in ephemeral memory when parsing ledger requests.
+                  FinChat encrypts your key with AES-256-GCM before saving and uses it only when handling your AI requests.
                 </span>
               </div>
             </div>
@@ -395,7 +391,7 @@ export function AIProviderCard() {
                   setIsEditing(false);
                   setMode(isSet ? "custom" : "default");
                 }}
-                className="px-3.5 py-1.5 rounded-lg border border-fiber-line bg-paper-bg text-xs font-mono text-muted-text hover:text-ink-text transition-colors"
+                className="px-4 h-10 rounded-xl border border-border bg-surface-subtle text-xs font-semibold text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -403,9 +399,9 @@ export function AIProviderCard() {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-xs font-mono font-bold text-[#FFFFFF] transition-colors disabled:opacity-50 flex items-center gap-1.5"
+              className="px-5 h-10 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
             >
-              {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {mode === "default" ? "Save & Use Default" : "Save Encrypted Key"}
             </button>
           </div>

@@ -1,10 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useGroups, useCreateGroup, useJoinGroup } from "@/hooks/useGroups";
 import { EmptyState } from "@/components/dashboard/EmptyState";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Users,
   Plus,
@@ -12,14 +19,16 @@ import {
   ArrowRight,
   Loader2,
   KeyRound,
-  X,
-  Sparkles,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
 export function GroupsListView() {
   const router = useRouter();
+  const groupNameId = useId();
+  const ghostMembersId = useId();
+  const inviteCodeId = useId();
+
   const { data, isLoading } = useGroups();
   const createGroupMutation = useCreateGroup();
   const joinGroupMutation = useJoinGroup();
@@ -27,11 +36,8 @@ export function GroupsListView() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
 
-  // Create form state
   const [groupName, setGroupName] = useState("");
   const [ghostMembersInput, setGhostMembersInput] = useState("");
-
-  // Join form state
   const [inviteCodeInput, setInviteCodeInput] = useState("");
 
   const groups = data?.groups || [];
@@ -53,13 +59,15 @@ export function GroupsListView() {
         name: groupName.trim(),
         ghostNames,
       });
-      toast.success(`Group "${created.name}" created!`);
+      toast.success(`Group "${created.name}" created`);
       setCreateModalOpen(false);
       setGroupName("");
       setGhostMembersInput("");
       router.push(`/dashboard/friends/groups/${created.id}`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to create group");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to create group";
+      toast.error(msg);
     }
   };
 
@@ -74,25 +82,26 @@ export function GroupsListView() {
       const res = await joinGroupMutation.mutateAsync({
         code: inviteCodeInput.trim(),
       });
-      toast.success(`Joined group "${res.groupName}"!`);
+      toast.success(`Joined group "${res.groupName}"`);
       setJoinModalOpen(false);
       setInviteCodeInput("");
       router.push(`/dashboard/friends/groups/${res.groupId}`);
-    } catch (err: any) {
-      toast.error(err.message || "Invalid invite code");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Invalid invite code";
+      toast.error(msg);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-fiber-line pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border pb-4">
         <div>
-          <h2 className="font-display text-lg font-light text-ink-text">
-            Group Trip Ledgers
+          <h2 className="text-base font-semibold text-foreground">
+            Group Expenses
           </h2>
-          <p className="text-xs text-muted-text">
-            Multi-person shared ledgers with automatic debt simplification
+          <p className="text-xs sm:text-sm text-foreground-muted">
+            Shared trip and household expenses with automatic settlement math
           </p>
         </div>
 
@@ -100,16 +109,16 @@ export function GroupsListView() {
           <button
             type="button"
             onClick={() => setJoinModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-fiber-line bg-paper-bg hover:border-stamp-red hover:text-stamp-red px-3 py-1.5 text-xs font-mono text-ink-text transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle px-3.5 min-h-[44px] h-11 text-xs font-medium text-foreground transition-colors cursor-pointer"
           >
-            <KeyRound className="h-3.5 w-3.5" />
+            <KeyRound className="h-3.5 w-3.5 text-accent" />
             <span>Join with Code</span>
           </button>
 
           <button
             type="button"
             onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF] transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-4 min-h-[44px] h-11 text-xs font-semibold text-primary-foreground transition-colors tab-card-3d cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Create Group</span>
@@ -118,65 +127,77 @@ export function GroupsListView() {
       </div>
 
       {isLoading ? (
-        <div className="p-12 text-center text-xs font-mono text-muted-text animate-pulse">
-          Loading your group ledgers...
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+          role="status"
+          aria-label="Loading trip groups"
+        >
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-40 rounded-2xl border border-border bg-surface-subtle/60 animate-pulse motion-reduce:animate-none"
+            />
+          ))}
         </div>
       ) : groups.length === 0 ? (
         <EmptyState
-          title="No Group Ledgers Yet"
-          description="Create a shared group ledger for your upcoming trip, apartment, or dinner party to automatically split expenses and simplify debts."
+          title="No Groups Yet"
+          description="Create a shared group for a trip, apartment, or event to split expenses and see who owes whom."
           actionText="Create Your First Group"
+          actionHref=""
           onActionClick={() => setCreateModalOpen(true)}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {groups.map((group) => {
             const memberCount =
-              (group.memberUids?.length || 0) + (group.ghostMembers?.length || 0);
+              (group.memberUids?.length || 0) +
+              (group.ghostMembers?.length || 0);
 
             const createdDate =
               typeof group.createdAt === "string"
                 ? new Date(group.createdAt)
-                : (group.createdAt as any)?.toDate?.() || new Date();
+                : (group.createdAt as { toDate?: () => Date })?.toDate?.() ||
+                  new Date();
 
             return (
               <Link
                 key={group.id}
                 href={`/dashboard/friends/groups/${group.id}`}
-                className="group relative flex flex-col justify-between rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs hover:border-stamp-red/50 transition-all"
+                className="group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 tab-card-3d"
               >
                 <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-fiber-line">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stamp-red/10 text-stamp-red border border-stamp-red/20">
+                  <div className="flex items-center justify-between pb-3 border-b border-border gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-soft text-info border border-info/25 shrink-0">
                         <Compass className="h-4 w-4" />
                       </div>
-                      <span className="font-display font-light text-base text-ink-text group-hover:text-stamp-red transition-colors">
+                      <span className="font-semibold text-sm text-foreground group-hover:text-accent transition-colors truncate">
                         {group.name}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-[3px] border border-fiber-line bg-paper-bg text-muted-text">
+                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full border border-border bg-surface-subtle text-foreground-muted shrink-0">
                       {memberCount} {memberCount === 1 ? "member" : "members"}
                     </span>
                   </div>
 
-                  <div className="py-4 space-y-1 text-xs text-muted-text">
+                  <div className="py-4 space-y-1 text-xs text-foreground-muted">
                     <div className="flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-muted-text" />
+                      <Users className="h-3.5 w-3.5 text-foreground-muted shrink-0" />
                       <span>
                         {group.ghostMembers?.length > 0
-                          ? `${group.memberUids.length} registered, ${group.ghostMembers.length} offline members`
-                          : `${group.memberUids.length} registered members`}
+                          ? `${group.memberUids.length} app users, ${group.ghostMembers.length} guests`
+                          : `${group.memberUids.length} members`}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-fiber-line text-[11px] font-mono text-muted-text">
+                <div className="flex items-center justify-between pt-3 border-t border-border text-xs font-mono text-foreground-muted">
                   <span>Created {format(createdDate, "MMM d, yyyy")}</span>
-                  <span className="flex items-center gap-1 font-semibold text-stamp-red group-hover:translate-x-0.5 transition-transform">
-                    <span>Open Ledger</span>
-                    <ArrowRight className="h-3 w-3" />
+                  <span className="flex items-center gap-1 font-semibold text-accent group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0 transition-transform">
+                    <span>Open Group</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
               </Link>
@@ -186,139 +207,148 @@ export function GroupsListView() {
       )}
 
       {/* Create Group Modal */}
-      {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-xl border border-fiber-line bg-card-bg p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-3">
-              <div className="flex items-center gap-2">
-                <Compass className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-light text-ink-text">
-                  Create Group Ledger
-                </h3>
+      <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
+        <DialogContent className="max-w-md bg-surface border-border rounded-2xl p-6">
+          <DialogHeader className="border-b border-border pb-3 text-left">
+            <div className="flex items-center gap-2 pr-6">
+              <Compass className="h-5 w-5 text-accent shrink-0" />
+              <div>
+                <DialogTitle className="text-base font-semibold text-foreground">
+                  Create Group
+                </DialogTitle>
+                <DialogDescription className="text-xs text-foreground-muted mt-0.5">
+                  Start a shared ledger for a trip, flat, or event.
+                </DialogDescription>
               </div>
+            </div>
+          </DialogHeader>
+
+          <form onSubmit={handleCreateGroup} className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor={groupNameId}
+                className="block text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted"
+              >
+                Group or Trip Name
+              </label>
+              <input
+                id={groupNameId}
+                type="text"
+                autoComplete="off"
+                required
+                placeholder="e.g. Goa Trip 2026, Apartment 4B"
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-base sm:text-sm text-foreground placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor={ghostMembersId}
+                className="block text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted"
+              >
+                Guest Members (Optional)
+              </label>
+              <p className="text-xs text-foreground-muted">
+                Comma-separated names for friends without a FinChat account:
+              </p>
+              <input
+                id={ghostMembersId}
+                type="text"
+                autoComplete="off"
+                placeholder="e.g. Alex, Maya, Dave"
+                value={ghostMembersInput}
+                onChange={(e) => setGhostMembersInput(e.target.value)}
+                className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-base sm:text-sm text-foreground placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
               <button
                 type="button"
                 onClick={() => setCreateModalOpen(false)}
-                className="text-muted-text hover:text-ink-text"
+                className="px-4 min-h-[44px] h-11 rounded-xl border border-border text-xs font-medium text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createGroupMutation.isPending}
+                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] h-11 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {createGroupMutation.isPending && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                )}
+                <span>Create Group</span>
               </button>
             </div>
-
-            <form onSubmit={handleCreateGroup} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-muted-text">
-                  Group / Trip Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Goa Trip 2026, Apartment 4B"
-                  value={groupName}
-                  onChange={(e) => setGroupName(e.target.value)}
-                  className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-xs font-sans text-ink-text focus:border-stamp-red focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-muted-text">
-                  Offline / Ghost Members (Optional)
-                </label>
-                <p className="text-[11px] text-muted-text">
-                  Comma-separated names of friends who don&apos;t have FinChat accounts yet:
-                </p>
-                <input
-                  type="text"
-                  placeholder="e.g. Alex, Maya, Dave"
-                  value={ghostMembersInput}
-                  onChange={(e) => setGhostMembersInput(e.target.value)}
-                  className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-xs font-sans text-ink-text focus:border-stamp-red focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-fiber-line">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-fiber-line text-xs font-mono text-muted-text hover:text-ink-text"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createGroupMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF] disabled:opacity-50"
-                >
-                  {createGroupMutation.isPending && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  )}
-                  <span>Create Ledger</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Join Group Modal */}
-      {joinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-xl border border-fiber-line bg-card-bg p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-3">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-light text-ink-text">
-                  Join Group Ledger
-                </h3>
+      <Dialog open={joinModalOpen} onOpenChange={setJoinModalOpen}>
+        <DialogContent className="max-w-md bg-surface border-border rounded-2xl p-6">
+          <DialogHeader className="border-b border-border pb-3 text-left">
+            <div className="flex items-center gap-2 pr-6">
+              <KeyRound className="h-5 w-5 text-accent shrink-0" />
+              <div>
+                <DialogTitle className="text-base font-semibold text-foreground">
+                  Join Group
+                </DialogTitle>
+                <DialogDescription className="text-xs text-foreground-muted mt-0.5">
+                  Enter the 6-character code shared by a group member.
+                </DialogDescription>
               </div>
+            </div>
+          </DialogHeader>
+
+          <form onSubmit={handleJoinGroup} className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor={inviteCodeId}
+                className="block text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted"
+              >
+                6-Character Invite Code
+              </label>
+              <input
+                id={inviteCodeId}
+                type="text"
+                autoComplete="off"
+                required
+                maxLength={6}
+                placeholder="e.g. TRP8X2"
+                value={inviteCodeInput}
+                onChange={(e) =>
+                  setInviteCodeInput(e.target.value.toUpperCase())
+                }
+                className="w-full h-12 text-center font-mono font-bold tracking-widest text-lg uppercase rounded-xl border border-border bg-surface-subtle/60 px-3 text-foreground placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
               <button
                 type="button"
                 onClick={() => setJoinModalOpen(false)}
-                className="text-muted-text hover:text-ink-text"
+                className="px-4 min-h-[44px] h-11 rounded-xl border border-border text-xs font-medium text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={joinGroupMutation.isPending}
+                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] h-11 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {joinGroupMutation.isPending && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                )}
+                <span>Join Group</span>
               </button>
             </div>
-
-            <form onSubmit={handleJoinGroup} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-muted-text">
-                  6-Character Invite Code
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={6}
-                  placeholder="e.g. TRP8X2"
-                  value={inviteCodeInput}
-                  onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
-                  className="w-full text-center font-mono font-bold tracking-widest text-lg uppercase rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-fiber-line">
-                <button
-                  type="button"
-                  onClick={() => setJoinModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-fiber-line text-xs font-mono text-muted-text hover:text-ink-text"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={joinGroupMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF] disabled:opacity-50"
-                >
-                  {joinGroupMutation.isPending && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  )}
-                  <span>Join Group</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

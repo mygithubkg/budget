@@ -7,7 +7,7 @@ export function ThemeColorManager() {
   const { resolvedTheme } = useTheme();
 
   useEffect(() => {
-    const themeColor = resolvedTheme === "dark" ? "#12201A" : "#EDF1E6";
+    const themeColor = resolvedTheme === "dark" ? "#0B0D12" : "#FAF8F4";
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement("meta");

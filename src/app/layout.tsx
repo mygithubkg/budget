@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Sans, Playfair_Display, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { QueryProvider } from "@/components/providers/QueryProvider";
@@ -8,8 +9,30 @@ import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { AmbientBackground } from "@/components/layout/AmbientBackground";
 import { Toaster } from "sonner";
 
+const ibmPlexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const playfairDisplay = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "FinChat — Ledger Account Register & Expense Tracker",
+  title: "FinChat — Conversational Financial Ledger",
   description:
     "Log expenses line by line with natural language AI. Ruled accounts, smart category deduplication, friend debt tracking, and real-time ledger analytics.",
   appleWebApp: {
@@ -34,19 +57,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${ibmPlexSans.variable} ${playfairDisplay.variable} ${ibmPlexMono.variable}`}
+    >
       <head>
         <meta name="mobile-web-app-capable" content="yes" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -80,7 +97,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-paper-bg text-ink-text font-inter antialiased selection:bg-stamp-red/20 selection:text-stamp-red">
+      <body className="min-h-screen bg-background text-foreground font-sans antialiased selection:bg-accent/20 selection:text-foreground">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
@@ -97,11 +114,11 @@ export default function RootLayout({
                 position="top-right"
                 toastOptions={{
                   style: {
-                    background: "var(--card-bg)",
-                    color: "var(--ink-text)",
-                    border: "1px solid var(--fiber-line)",
-                    fontFamily: "var(--font-ibm-plex-sans)",
-                    borderRadius: "8px",
+                    background: "var(--surface)",
+                    color: "var(--foreground)",
+                    border: "1px solid var(--border)",
+                    fontFamily: "var(--font-sans)",
+                    borderRadius: "12px",
                   },
                 }}
               />

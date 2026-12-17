@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useGroupDetails,
@@ -14,7 +14,6 @@ import { StatsCard } from "@/components/dashboard/StatsCard";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import {
   Compass,
-  Users,
   ArrowLeft,
   Plus,
   Share2,
@@ -28,7 +27,6 @@ import {
   Receipt,
   UserPlus,
   Copy,
-  Calendar,
   Layers,
   ArrowDownRight,
   ArrowUpRight,
@@ -36,13 +34,11 @@ import {
 import { formatCurrency } from "@/lib/currency";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { GroupMemberInfo } from "@/types/group";
 
 export const dynamic = "force-dynamic";
 
 export default function GroupDetailsPage() {
   const params = useParams();
-  const router = useRouter();
   const groupId = params.groupId as string;
 
   const { user, userProfile, getIdToken } = useAuth();
@@ -54,30 +50,24 @@ export default function GroupDetailsPage() {
 
   const currency = userProfile?.currency || "INR";
 
-  // Sub-tab selection
   const [activeTab, setActiveTab] = useState<"ledger" | "ai" | "balances">("ledger");
 
-  // Modals
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [addGhostModalOpen, setAddGhostModalOpen] = useState(false);
   const [addExpenseModalOpen, setAddExpenseModalOpen] = useState(false);
   const [settleModalOpen, setSettleModalOpen] = useState(false);
 
-  // Add Ghost Form
   const [ghostName, setGhostName] = useState("");
 
-  // Add Expense Form
   const [expenseDesc, setExpenseDesc] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
   const [expenseCategory, setExpenseCategory] = useState("General");
   const [expensePaidBy, setExpensePaidBy] = useState("");
 
-  // Settlement Form
   const [settleFrom, setSettleFrom] = useState("");
   const [settleTo, setSettleTo] = useState("");
   const [settleAmount, setSettleAmount] = useState("");
 
-  // AI Group Logger
   const [aiMessage, setAiMessage] = useState("");
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [pendingAiTransaction, setPendingAiTransaction] = useState<any | null>(null);
@@ -89,16 +79,14 @@ export default function GroupDetailsPage() {
   const balances = data?.balances || [];
   const simplifiedDebts = data?.simplifiedDebts || [];
 
-  const currentUserMember = members.find((m) => m.id === user?.uid);
   const currentUserBalance = balances.find((b) => b.memberRef === user?.uid)?.netBalance || 0;
-
   const totalGroupSpend = transactions.reduce((acc, t) => acc + (t.totalAmount || 0), 0);
 
   const handleCopyInviteLink = () => {
     if (!group?.inviteCode) return;
     const inviteUrl = `${window.location.origin}/dashboard/friends/groups/join/${group.inviteCode}`;
     navigator.clipboard.writeText(inviteUrl);
-    toast.success("Invite link copied to clipboard!");
+    toast.success("Invite link copied to clipboard");
   };
 
   const handleAddGhost = async (e: React.FormEvent) => {
@@ -106,7 +94,7 @@ export default function GroupDetailsPage() {
     if (!ghostName.trim()) return;
     try {
       await addGhostMutation.mutateAsync({ name: ghostName.trim() });
-      toast.success(`Added ${ghostName} to group!`);
+      toast.success(`Added ${ghostName} to group`);
       setGhostName("");
       setAddGhostModalOpen(false);
       refetch();
@@ -135,13 +123,13 @@ export default function GroupDetailsPage() {
         source: "manual",
       });
 
-      toast.success("Group expense recorded!");
+      toast.success("Group expense saved");
       setExpenseDesc("");
       setExpenseAmount("");
       setAddExpenseModalOpen(false);
       refetch();
     } catch (err: any) {
-      toast.error(err.message || "Failed to add expense");
+      toast.error(err.message || "Failed to save expense");
     }
   };
 
@@ -160,12 +148,12 @@ export default function GroupDetailsPage() {
         amount: amt,
       });
 
-      toast.success("Settlement recorded!");
+      toast.success("Settlement saved");
       setSettleModalOpen(false);
       setSettleAmount("");
       refetch();
     } catch (err: any) {
-      toast.error(err.message || "Failed to record settlement");
+      toast.error(err.message || "Failed to save settlement");
     }
   };
 
@@ -218,18 +206,18 @@ export default function GroupDetailsPage() {
         source: "chat",
       });
 
-      toast.success("Group expense recorded!");
+      toast.success("Group expense saved");
       setPendingAiTransaction(null);
       refetch();
     } catch (err: any) {
-      toast.error(err.message || "Failed to record group expense");
+      toast.error(err.message || "Failed to save group expense");
     }
   };
 
   if (isLoading) {
     return (
-      <div className="p-12 text-center text-xs font-mono text-muted-text animate-pulse">
-        Loading group ledger...
+      <div className="p-12 text-center text-xs font-mono text-foreground-muted animate-pulse">
+        Loading group details...
       </div>
     );
   }
@@ -237,26 +225,50 @@ export default function GroupDetailsPage() {
   if (!group) {
     return (
       <div className="p-8 max-w-lg mx-auto text-center space-y-4">
-        <p className="text-xs font-mono text-stamp-red">Group not found or access denied.</p>
+        <p className="text-xs font-mono text-negative">Group not found or access denied.</p>
         <Link
           href="/dashboard/friends?tab=groups"
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-stamp-red hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-accent hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Group Ledgers</span>
+          <span>Back to Groups</span>
         </Link>
       </div>
     );
   }
 
+  const groupTabCards = [
+    {
+      id: "ledger" as const,
+      label: "Expenses",
+      subtitle: `${transactions.length} shared items`,
+      icon: Layers,
+      iconBg: "bg-slate-900/10 dark:bg-slate-200/15 text-foreground",
+    },
+    {
+      id: "ai" as const,
+      label: "AI Quick Add",
+      subtitle: "Type splits in plain words",
+      icon: Sparkles,
+      iconBg: "bg-accent-soft text-accent",
+    },
+    {
+      id: "balances" as const,
+      label: `Who Owes Whom (${simplifiedDebts.length})`,
+      subtitle: "Balances & settlements",
+      icon: HandCoins,
+      iconBg: "bg-positive-soft text-positive",
+    },
+  ];
+
   return (
-    <div className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto text-ink-text">
+    <div className="flex-1 space-y-5 px-3.5 py-4 sm:p-6 lg:p-8 max-w-6xl mx-auto text-foreground">
       {/* Header & Breadcrumb */}
-      <div className="border-b border-fiber-line pb-4 space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-border pb-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <Link
             href="/dashboard/friends?tab=groups"
-            className="inline-flex items-center gap-1 text-xs font-mono text-muted-text hover:text-ink-text transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-foreground-muted hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>All Groups</span>
@@ -266,16 +278,16 @@ export default function GroupDetailsPage() {
             <button
               type="button"
               onClick={() => setAddGhostModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-fiber-line bg-paper-bg hover:border-stamp-red px-2.5 py-1 text-xs font-mono text-ink-text shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle px-3 h-9 text-xs font-medium text-foreground cursor-pointer"
             >
-              <UserPlus className="h-3.5 w-3.5" />
+              <UserPlus className="h-3.5 w-3.5 text-accent" />
               <span>Add Member</span>
             </button>
 
             <button
               type="button"
               onClick={() => setInviteModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF] shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-3.5 h-9 text-xs font-semibold text-primary-foreground cursor-pointer"
             >
               <Share2 className="h-3.5 w-3.5" />
               <span>Invite</span>
@@ -283,36 +295,35 @@ export default function GroupDetailsPage() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-stamp-red/10 text-stamp-red border border-stamp-red/20">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-info-soft text-info border border-info/25 shrink-0">
               <Compass className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-display text-2xl font-light tracking-tight text-ink-text">
+              <h1 className="font-display text-2xl font-medium tracking-tight text-foreground">
                 {group.name}
               </h1>
-              <p className="text-xs font-sans text-muted-text">
-                {members.length} members • Created {format(new Date(group.createdAt as any), "MMMM yyyy")}
+              <p className="text-xs text-foreground-muted">
+                {members.length} members · Created {format(new Date(group.createdAt as any), "MMMM yyyy")}
               </p>
             </div>
           </div>
 
-          {/* Member Chips */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-1.5">
             {members.map((m) => (
               <span
                 key={m.id}
-                className="inline-flex items-center gap-1 rounded-[3px] border border-fiber-line bg-paper-bg px-2 py-0.5 text-[11px] font-mono text-ink-text"
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-mono text-foreground"
               >
                 <span>{m.name}</span>
                 {m.isGhost && (
-                  <span className="text-[9px] uppercase px-1 rounded-[2px] bg-fiber-line text-muted-text">
-                    offline
+                  <span className="text-[9px] uppercase px-1 rounded bg-surface-subtle text-foreground-muted">
+                    guest
                   </span>
                 )}
                 {m.id === user?.uid && (
-                  <span className="text-[9px] uppercase px-1 rounded-[2px] bg-stamp-red/10 text-stamp-red font-semibold">
+                  <span className="text-[9px] uppercase px-1 rounded bg-accent-soft text-accent font-semibold">
                     you
                   </span>
                 )}
@@ -323,125 +334,135 @@ export default function GroupDetailsPage() {
       </div>
 
       {/* 3 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatsCard
           title="Total Group Spend"
           value={formatCurrency(totalGroupSpend, currency)}
           icon={Receipt}
-          subtitle={`${transactions.length} entries recorded`}
+          subtitle={`${transactions.length} shared expenses`}
           type="expense"
         />
         <StatsCard
-          title="Your Net Position"
+          title="Your Group Balance"
           value={`${currentUserBalance >= 0 ? "+" : "−"}${formatCurrency(Math.abs(currentUserBalance), currency)}`}
           icon={currentUserBalance >= 0 ? ArrowUpRight : ArrowDownRight}
           subtitle={
             currentUserBalance > 0
-              ? "You are owed by group"
+              ? "Owed to you"
               : currentUserBalance < 0
               ? "You owe the group"
               : "You are settled up"
           }
-          type={currentUserBalance >= 0 ? "income" : "expense"}
+          type={currentUserBalance > 0 ? "income" : currentUserBalance < 0 ? "expense" : "neutral"}
         />
         <StatsCard
           title="Pending Settlements"
           value={`${simplifiedDebts.length}`}
           icon={HandCoins}
-          subtitle="Simplified payments needed"
+          subtitle="Payments needed to settle"
           type="neutral"
         />
       </div>
 
-      {/* Sub-Tabs: Ledger | AI Group Logger | Settle Up */}
-      <div className="flex items-center justify-between border-b border-fiber-line pb-3">
-        <div className="flex rounded-lg border border-fiber-line bg-paper-bg p-0.5 text-xs font-mono">
-          <button
-            type="button"
-            onClick={() => setActiveTab("ledger")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-colors ${
-              activeTab === "ledger"
-                ? "bg-stamp-red text-[#FFFFFF] font-bold shadow-xs"
-                : "text-muted-text hover:text-ink-text"
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Group Ledger</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("ai")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-colors ${
-              activeTab === "ai"
-                ? "bg-stamp-red text-[#FFFFFF] font-bold shadow-xs"
-                : "text-muted-text hover:text-ink-text"
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>AI Logger</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("balances")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-colors ${
-              activeTab === "balances"
-                ? "bg-stamp-red text-[#FFFFFF] font-bold shadow-xs"
-                : "text-muted-text hover:text-ink-text"
-            }`}
-          >
-            <HandCoins className="h-3.5 w-3.5" />
-            <span>Settle Up ({simplifiedDebts.length})</span>
-          </button>
+      {/* 3D Sub-Tab Selector Cards */}
+      <div className="flex flex-col sm:flex-row sm:items-stretch justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Group Sections"
+          className="grid grid-cols-3 gap-2.5 sm:gap-3 flex-1"
+        >
+          {groupTabCards.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={isActive}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`group text-left rounded-2xl border p-3 sm:p-4 cursor-pointer ${
+                  isActive
+                    ? "bg-surface border-accent/70 tab-card-3d-active"
+                    : "bg-surface/90 border-border hover:bg-surface tab-card-3d"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl border border-border/60 shrink-0 ${tab.iconBg}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isActive ? "bg-accent" : "bg-border opacity-40"
+                    }`}
+                  />
+                </div>
+                <div className="mt-2">
+                  <div className="text-xs sm:text-sm font-semibold text-foreground leading-tight truncate">
+                    {tab.label}
+                  </div>
+                  <div className="text-[10px] sm:text-[11px] text-foreground-muted mt-0.5 truncate">
+                    {tab.subtitle}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === "ledger" && (
-          <button
-            type="button"
-            onClick={() => setAddExpenseModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF] shadow-xs"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Expense</span>
-          </button>
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => setAddExpenseModalOpen(true)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-4 h-11 text-xs font-semibold text-primary-foreground tab-card-3d cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Expense</span>
+            </button>
+          </div>
         )}
       </div>
 
-      {/* TAB 1: LEDGER */}
+      {/* TAB 1: EXPENSES */}
       {activeTab === "ledger" && (
-        <div className="rounded-xl border border-fiber-line bg-card-bg shadow-xs overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-fiber-line flex items-center justify-between">
+        <div className="rounded-2xl border border-border bg-surface card-shadow overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-light text-ink-text">
-                Itemized Group Expenses &amp; Settlements
+              <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                Group Expenses &amp; Settlements
               </h2>
-              <p className="text-xs text-muted-text">
-                Chronological ledger for {group.name}
+              <p className="text-xs text-foreground-muted">
+                All shared activity for {group.name}
               </p>
             </div>
           </div>
 
           {transactions.length === 0 && settlements.length === 0 ? (
-            <EmptyState
-              title="No Group Expenses Yet"
-              description="Record your first shared expense manually or use the AI Logger tab to dictate entries."
-              actionText="Add First Expense"
-              onActionClick={() => setAddExpenseModalOpen(true)}
-            />
+            <div className="p-4 sm:p-6">
+              <EmptyState
+                title="No Group Expenses Yet"
+                description="Add your first shared expense manually or use AI Quick Add to split with everyone."
+                actionText="Add First Expense"
+                actionHref=""
+                onActionClick={() => setAddExpenseModalOpen(true)}
+              />
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-fiber-line text-muted-text text-[10px] uppercase bg-paper-bg/50">
-                    <th className="py-2.5 px-4 font-normal">Date</th>
-                    <th className="py-2.5 px-4 font-normal">Description</th>
-                    <th className="py-2.5 px-4 font-normal">Paid By</th>
-                    <th className="py-2.5 px-4 font-normal">Category</th>
-                    <th className="py-2.5 px-4 font-normal text-right">Amount</th>
+                  <tr className="border-b border-border text-foreground-muted text-[10px] uppercase bg-surface-subtle/60">
+                    <th className="py-3 px-4 font-semibold">Date</th>
+                    <th className="py-3 px-4 font-semibold">Description</th>
+                    <th className="py-3 px-4 font-semibold">Paid By</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-fiber-line/60">
+                <tbody className="divide-y divide-border">
                   {transactions.map((tx) => {
                     const payer = members.find((m) => m.id === tx.paidBy)?.name || "Unknown";
                     const txDate =
@@ -450,19 +471,19 @@ export default function GroupDetailsPage() {
                         : (tx.date as any)?.toDate?.() || new Date();
 
                     return (
-                      <tr key={tx.id} className="hover:bg-paper-bg/40 transition-colors">
-                        <td className="py-3 px-4 text-muted-text whitespace-nowrap">
-                          {format(txDate, "yyyy-MM-dd")}
+                      <tr key={tx.id} className="desktop-row-hover">
+                        <td className="py-3 px-4 text-foreground-muted whitespace-nowrap">
+                          {format(txDate, "MMM dd, yyyy")}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-ink-text">
+                        <td className="py-3 px-4 font-sans font-medium text-foreground">
                           {tx.description}
-                          <div className="flex flex-wrap gap-1 mt-0.5">
+                          <div className="flex flex-wrap gap-1 mt-1">
                             {tx.splits.map((s, sIdx) => {
                               const sName = members.find((m) => m.id === s.memberRef)?.name || "Member";
                               return (
                                 <span
                                   key={sIdx}
-                                  className="text-[9px] font-normal px-1 py-0.2 border border-fiber-line rounded-[2px] text-muted-text"
+                                  className="text-[10px] font-mono px-1.5 py-0.5 border border-border rounded bg-surface-subtle text-foreground-muted"
                                 >
                                   {sName}: {formatCurrency(s.amount, currency)}
                                 </span>
@@ -470,15 +491,13 @@ export default function GroupDetailsPage() {
                             })}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-ink-text">
-                          <span className="font-semibold text-stamp-red">{payer}</span>
-                        </td>
+                        <td className="py-3 px-4 text-foreground font-semibold">{payer}</td>
                         <td className="py-3 px-4">
-                          <span className="text-[10px] px-2 py-0.5 rounded-[3px] border border-fiber-line bg-paper-bg text-muted-text">
+                          <span className="text-[10px] px-2 py-0.5 rounded-md border border-border bg-surface-subtle text-foreground-muted">
                             {tx.category || "General"}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-right font-semibold text-ink-text whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-bold text-foreground whitespace-nowrap tabular-nums">
                           {formatCurrency(tx.totalAmount, currency)}
                         </td>
                       </tr>
@@ -494,19 +513,19 @@ export default function GroupDetailsPage() {
                         : (st.date as any)?.toDate?.() || new Date();
 
                     return (
-                      <tr key={st.id} className="bg-stamp-red/5 hover:bg-stamp-red/10 transition-colors">
-                        <td className="py-3 px-4 text-muted-text whitespace-nowrap">
-                          {format(stDate, "yyyy-MM-dd")}
+                      <tr key={st.id} className="bg-positive-soft/30 hover:bg-positive-soft/50 transition-colors">
+                        <td className="py-3 px-4 text-foreground-muted whitespace-nowrap">
+                          {format(stDate, "MMM dd, yyyy")}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-stamp-red" colSpan={2}>
+                        <td className="py-3 px-4 font-semibold text-foreground font-sans" colSpan={2}>
                           Settlement: {fromName} paid {toName}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="text-[10px] px-2 py-0.5 rounded-[3px] border border-stamp-red/30 bg-stamp-red/10 text-stamp-red uppercase">
-                            Settlement
+                          <span className="text-[10px] px-2 py-0.5 rounded-full border border-positive/25 bg-positive-soft text-positive uppercase">
+                            Settled
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-right font-semibold text-thrive-green whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-bold text-positive whitespace-nowrap tabular-nums">
                           ✓ {formatCurrency(st.amount, currency)}
                         </td>
                       </tr>
@@ -519,24 +538,25 @@ export default function GroupDetailsPage() {
         </div>
       )}
 
-      {/* TAB 2: AI GROUP LOGGER */}
+      {/* TAB 2: AI QUICK ADD */}
       {activeTab === "ai" && (
         <div className="max-w-2xl mx-auto space-y-4">
-          <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-fiber-line pb-3">
-              <Sparkles className="h-5 w-5 text-stamp-red" />
+          <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-border pb-3">
+              <div className="h-9 w-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
+                <Sparkles className="h-4 w-4" />
+              </div>
               <div>
-                <h3 className="font-display text-base font-light text-ink-text">
-                  AI Group Trip Logger
+                <h3 className="text-sm sm:text-base font-semibold text-foreground">
+                  AI Quick Add for {group.name}
                 </h3>
-                <p className="text-xs text-muted-text">
-                  Type any group expense naturally. The AI recognizes who paid and creates equal or custom splits automatically.
+                <p className="text-xs text-foreground-muted">
+                  Describe any shared expense in plain words — AI detects who paid and calculates splits automatically.
                 </p>
               </div>
             </div>
 
-            {/* Suggested Prompts */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {[
                 "I paid 3500 for hotel stay",
                 "Sam paid 600 for taxi, split equally",
@@ -546,14 +566,13 @@ export default function GroupDetailsPage() {
                   key={idx}
                   type="button"
                   onClick={() => handleAiGroupSend(chip)}
-                  className="rounded-lg border border-fiber-line bg-paper-bg hover:border-stamp-red text-[11px] font-sans text-ink-text px-2.5 py-1 transition-all"
+                  className="rounded-xl border border-border bg-surface-subtle/60 hover:bg-surface-subtle hover:border-border-strong text-xs text-foreground px-3 py-1.5 transition-all cursor-pointer"
                 >
                   {chip}
                 </button>
               ))}
             </div>
 
-            {/* Input Bar */}
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -562,13 +581,14 @@ export default function GroupDetailsPage() {
                 onKeyDown={(e) => e.key === "Enter" && handleAiGroupSend()}
                 placeholder="e.g. Maya paid 1200 for groceries..."
                 disabled={isAiLoading}
-                className="flex-1 rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-xs font-sans text-ink-text focus:border-stamp-red focus:outline-none"
+                className="flex-1 h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-accent focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => handleAiGroupSend()}
                 disabled={!aiMessage.trim() || isAiLoading}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-[#FFFFFF] disabled:opacity-40"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-40 cursor-pointer"
+                aria-label="Send group expense"
               >
                 {isAiLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -578,56 +598,55 @@ export default function GroupDetailsPage() {
               </button>
             </div>
 
-            {/* Pending Confirmation Card */}
             {pendingAiTransaction && (
-              <div className="rounded-lg border border-stamp-red/40 bg-stamp-red/5 p-4 space-y-3 animate-in fade-in duration-200">
-                <div className="flex items-center justify-between border-b border-stamp-red/20 pb-2">
-                  <span className="text-xs font-mono font-bold uppercase text-stamp-red">
-                    Confirm Group Entry
+              <div className="rounded-xl border border-accent/40 bg-accent-soft/30 p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-border pb-2">
+                  <span className="text-xs font-mono font-semibold uppercase text-accent">
+                    Confirm Group Expense
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingAiTransaction(null)}
-                    className="text-muted-text hover:text-ink-text"
+                    className="text-foreground-muted hover:text-foreground cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <div className="grid grid-cols-2 gap-2.5 text-xs font-mono">
                   <div>
-                    <span className="text-muted-text text-[10px] uppercase">Description:</span>
-                    <p className="font-semibold text-ink-text">{pendingAiTransaction.description}</p>
+                    <span className="text-foreground-muted text-[10px] uppercase">Description</span>
+                    <p className="font-sans font-semibold text-foreground">{pendingAiTransaction.description}</p>
                   </div>
                   <div>
-                    <span className="text-muted-text text-[10px] uppercase">Total Amount:</span>
-                    <p className="font-semibold text-thrive-green">
+                    <span className="text-foreground-muted text-[10px] uppercase">Amount</span>
+                    <p className="font-bold text-positive">
                       {formatCurrency(pendingAiTransaction.totalAmount, currency)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-muted-text text-[10px] uppercase">Paid By:</span>
-                    <p className="font-semibold text-ink-text">
+                    <span className="text-foreground-muted text-[10px] uppercase">Paid By</span>
+                    <p className="font-sans font-semibold text-foreground">
                       {members.find((m) => m.id === pendingAiTransaction.paidBy)?.name || "Member"}
                     </p>
                   </div>
                   <div>
-                    <span className="text-muted-text text-[10px] uppercase">Category:</span>
-                    <p className="font-semibold text-ink-text">{pendingAiTransaction.category}</p>
+                    <span className="text-foreground-muted text-[10px] uppercase">Category</span>
+                    <p className="font-sans font-semibold text-foreground">{pendingAiTransaction.category}</p>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-stamp-red/20">
-                  <span className="text-muted-text text-[10px] uppercase font-mono block mb-1">
-                    Splits ({pendingAiTransaction.splits?.length || 0} members):
+                <div className="pt-2 border-t border-border">
+                  <span className="text-foreground-muted text-[10px] uppercase font-mono block mb-1.5">
+                    Split breakdown ({pendingAiTransaction.splits?.length || 0} members)
                   </span>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {(pendingAiTransaction.splits || []).map((s: any, idx: number) => {
                       const mName = members.find((m) => m.id === s.memberRef)?.name || "Member";
                       return (
                         <span
                           key={idx}
-                          className="text-[10px] font-mono px-2 py-0.5 rounded-[2px] bg-paper-bg border border-fiber-line"
+                          className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-surface border border-border text-foreground"
                         >
                           {mName}: {formatCurrency(s.amount, currency)}
                         </span>
@@ -640,16 +659,16 @@ export default function GroupDetailsPage() {
                   <button
                     type="button"
                     onClick={() => setPendingAiTransaction(null)}
-                    className="px-3 py-1 text-xs font-mono rounded-lg border border-fiber-line text-muted-text hover:text-ink-text"
+                    className="px-3.5 h-9 text-xs font-medium rounded-xl border border-border bg-surface text-foreground-muted hover:text-foreground cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmAiTransaction}
-                    className="px-4 py-1 text-xs font-mono font-bold uppercase rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-[#FFFFFF]"
+                    className="px-4 h-9 text-xs font-semibold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
                   >
-                    Confirm &amp; Record
+                    Save Expense
                   </button>
                 </div>
               </div>
@@ -658,18 +677,17 @@ export default function GroupDetailsPage() {
         </div>
       )}
 
-      {/* TAB 3: SETTLE UP & BALANCES */}
+      {/* TAB 3: WHO OWES WHOM */}
       {activeTab === "balances" && (
-        <div className="space-y-6">
-          {/* Member Balance Summary Table */}
-          <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-3">
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-border bg-surface p-5 card-shadow space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h2 className="font-display text-base font-light text-ink-text">
+                <h2 className="text-sm sm:text-base font-semibold text-foreground">
                   Member Balances
                 </h2>
-                <p className="text-xs text-muted-text">
-                  Total paid vs total share per person
+                <p className="text-xs text-foreground-muted">
+                  Total paid compared to each person&apos;s share
                 </p>
               </div>
             </div>
@@ -677,42 +695,42 @@ export default function GroupDetailsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-fiber-line text-muted-text text-[10px] uppercase bg-paper-bg/50">
-                    <th className="py-2.5 px-4 font-normal">Member</th>
-                    <th className="py-2.5 px-4 font-normal text-right">Total Paid</th>
-                    <th className="py-2.5 px-4 font-normal text-right">Total Share</th>
-                    <th className="py-2.5 px-4 font-normal text-right">Net Balance</th>
+                  <tr className="border-b border-border text-foreground-muted text-[10px] uppercase bg-surface-subtle/60">
+                    <th className="py-2.5 px-4 font-semibold">Member</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Paid</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Share</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Balance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-fiber-line/60">
+                <tbody className="divide-y divide-border">
                   {balances.map((b) => (
-                    <tr key={b.memberRef} className="hover:bg-paper-bg/40 transition-colors">
-                      <td className="py-3 px-4 font-semibold text-ink-text flex items-center gap-1.5">
+                    <tr key={b.memberRef} className="desktop-row-hover">
+                      <td className="py-3 px-4 font-sans font-semibold text-foreground flex items-center gap-1.5">
                         <span>{b.name}</span>
                         {b.isGhost && (
-                          <span className="text-[9px] font-normal uppercase px-1 rounded-[2px] bg-fiber-line text-muted-text">
-                            offline
+                          <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface-subtle text-foreground-muted">
+                            guest
                           </span>
                         )}
                         {b.memberRef === user?.uid && (
-                          <span className="text-[9px] font-normal uppercase px-1 rounded-[2px] bg-stamp-red/10 text-stamp-red font-semibold">
+                          <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-accent-soft text-accent font-semibold">
                             you
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right text-muted-text">
+                      <td className="py-3 px-4 text-right text-foreground-muted tabular-nums">
                         {formatCurrency(b.totalPaid, currency)}
                       </td>
-                      <td className="py-3 px-4 text-right text-muted-text">
+                      <td className="py-3 px-4 text-right text-foreground-muted tabular-nums">
                         {formatCurrency(b.totalShare, currency)}
                       </td>
                       <td
-                        className={`py-3 px-4 text-right font-bold whitespace-nowrap ${
+                        className={`py-3 px-4 text-right font-bold whitespace-nowrap tabular-nums ${
                           b.netBalance > 0
-                            ? "text-thrive-green"
+                            ? "text-positive"
                             : b.netBalance < 0
-                            ? "text-stamp-red"
-                            : "text-muted-text"
+                            ? "text-negative"
+                            : "text-foreground-muted"
                         }`}
                       >
                         {b.netBalance > 0 ? "+" : b.netBalance < 0 ? "−" : ""}
@@ -725,55 +743,54 @@ export default function GroupDetailsPage() {
             </div>
           </div>
 
-          {/* Simplified Debt Settlements Card */}
-          <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-fiber-line pb-3">
+          <div className="rounded-2xl border border-border bg-surface p-5 card-shadow space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-border pb-3">
               <div>
-                <h2 className="font-display text-base font-light text-ink-text flex items-center gap-2">
-                  <HandCoins className="h-4 w-4 text-stamp-red" />
-                  <span>Minimum Settlement Plan (Debt Simplification)</span>
+                <h2 className="text-sm sm:text-base font-semibold text-foreground flex items-center gap-2">
+                  <HandCoins className="h-4 w-4 text-accent" />
+                  <span>Suggested Settlements</span>
                 </h2>
-                <p className="text-xs text-muted-text">
-                  Algorithmic greedy cash flow settlement to resolve all group debts with fewest transactions.
+                <p className="text-xs text-foreground-muted">
+                  Simplest way to settle everyone up with minimal transfers
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setSettleModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF] shadow-xs shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-3.5 h-9 text-xs font-semibold text-primary-foreground shrink-0 cursor-pointer"
               >
                 <span>Record Payment</span>
               </button>
             </div>
 
             {simplifiedDebts.length === 0 ? (
-              <div className="py-8 text-center text-xs font-mono text-thrive-green space-y-1">
-                <Check className="h-6 w-6 mx-auto mb-1 text-thrive-green" />
-                <p className="font-semibold">All group debts are completely settled!</p>
-                <p className="text-muted-text text-[11px]">No pending payments between members.</p>
+              <div className="py-8 text-center text-xs font-mono text-positive space-y-1">
+                <Check className="h-6 w-6 mx-auto mb-1 text-positive" />
+                <p className="font-semibold">All group balances are settled!</p>
+                <p className="text-foreground-muted text-[11px]">No pending payments between members.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {simplifiedDebts.map((payment, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between p-3.5 rounded-lg border border-fiber-line bg-paper-bg/60"
+                    className="flex items-center justify-between p-3.5 rounded-xl border border-border bg-surface-subtle/50"
                   >
-                    <div className="flex items-center gap-2 font-mono text-xs">
-                      <span className="font-semibold text-stamp-red">{payment.fromName}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-muted-text" />
-                      <span className="font-semibold text-thrive-green">{payment.toName}</span>
+                    <div className="flex items-center gap-2 font-mono text-xs min-w-0">
+                      <span className="font-semibold text-negative truncate">{payment.fromName}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-foreground-subtle shrink-0" />
+                      <span className="font-semibold text-positive truncate">{payment.toName}</span>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono font-bold text-xs text-ink-text">
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-mono font-bold text-xs text-foreground tabular-nums">
                         {formatCurrency(payment.amount, currency)}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleQuickSettleClick(payment)}
-                        className="px-2.5 py-1 rounded-[3px] bg-stamp-red hover:bg-stamp-red/90 text-[#FFFFFF] font-mono text-[10px] font-bold uppercase shadow-2xs"
+                        className="px-3 h-8 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-mono text-[11px] font-semibold cursor-pointer"
                       >
                         Settle
                       </button>
@@ -788,19 +805,19 @@ export default function GroupDetailsPage() {
 
       {/* Invite Link Modal */}
       {inviteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-xl border border-fiber-line bg-card-bg p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <Share2 className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-light text-ink-text">
+                <Share2 className="h-4 w-4 text-accent" />
+                <h3 className="text-base font-semibold text-foreground">
                   Invite to {group.name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setInviteModalOpen(false)}
-                className="text-muted-text hover:text-ink-text"
+                className="text-foreground-muted hover:text-foreground cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -808,40 +825,40 @@ export default function GroupDetailsPage() {
 
             <div className="space-y-3">
               <div>
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-text block mb-1">
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-foreground-muted block mb-1">
                   6-Character Invite Code
                 </span>
-                <div className="p-3 bg-paper-bg border border-fiber-line rounded-lg text-center">
-                  <span className="font-mono text-2xl font-bold tracking-widest text-stamp-red uppercase">
+                <div className="p-3 bg-surface-subtle border border-border rounded-xl text-center">
+                  <span className="font-mono text-2xl font-bold tracking-widest text-accent uppercase">
                     {group.inviteCode || "TRIP01"}
                   </span>
                 </div>
               </div>
 
               <div>
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-text block mb-1">
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-foreground-muted block mb-1">
                   Shareable Link
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyInviteLink}
-                  className="w-full flex items-center justify-between p-2.5 rounded-lg border border-fiber-line bg-paper-bg hover:border-stamp-red text-xs font-mono text-ink-text transition-colors"
+                  className="w-full flex items-center justify-between p-3 rounded-xl border border-border bg-surface-subtle/60 hover:border-accent text-xs font-mono text-foreground transition-colors cursor-pointer"
                 >
                   <span className="truncate mr-2">
                     {typeof window !== "undefined"
                       ? `${window.location.origin}/dashboard/friends/groups/join/${group.inviteCode}`
                       : ""}
                   </span>
-                  <Copy className="h-4 w-4 shrink-0 text-stamp-red" />
+                  <Copy className="h-4 w-4 shrink-0 text-accent" />
                 </button>
               </div>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-fiber-line">
+            <div className="flex justify-end pt-2 border-t border-border">
               <button
                 type="button"
                 onClick={() => setInviteModalOpen(false)}
-                className="px-4 py-1.5 rounded-lg bg-stamp-red text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF]"
+                className="px-4 h-10 rounded-xl bg-primary text-xs font-semibold text-primary-foreground cursor-pointer"
               >
                 Done
               </button>
@@ -850,21 +867,21 @@ export default function GroupDetailsPage() {
         </div>
       )}
 
-      {/* Add Offline Ghost Member Modal */}
+      {/* Add Guest Member Modal */}
       {addGhostModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-xl border border-fiber-line bg-card-bg p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-light text-ink-text">
+                <UserPlus className="h-4 w-4 text-accent" />
+                <h3 className="text-base font-semibold text-foreground">
                   Add Member
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setAddGhostModalOpen(false)}
-                className="text-muted-text hover:text-ink-text"
+                className="text-foreground-muted hover:text-foreground cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -872,7 +889,7 @@ export default function GroupDetailsPage() {
 
             <form onSubmit={handleAddGhost} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-muted-text">
+                <label className="text-[11px] font-mono font-semibold uppercase tracking-wider text-foreground-muted">
                   Member Name
                 </label>
                 <input
@@ -881,22 +898,22 @@ export default function GroupDetailsPage() {
                   placeholder="e.g. Charlie"
                   value={ghostName}
                   onChange={(e) => setGhostName(e.target.value)}
-                  className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-xs font-sans text-ink-text focus:border-stamp-red focus:outline-none"
+                  className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-accent focus:outline-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-fiber-line">
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setAddGhostModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-fiber-line text-xs font-mono text-muted-text"
+                  className="px-4 h-10 rounded-xl border border-border text-xs font-medium text-foreground-muted cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addGhostMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF]"
+                  className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-primary text-xs font-semibold text-primary-foreground cursor-pointer"
                 >
                   {addGhostMutation.isPending && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -911,43 +928,43 @@ export default function GroupDetailsPage() {
 
       {/* Add Expense Modal */}
       {addExpenseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-xl border border-fiber-line bg-card-bg p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <Receipt className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-light text-ink-text">
-                  Record Group Expense
+                <Receipt className="h-4 w-4 text-accent" />
+                <h3 className="text-base font-semibold text-foreground">
+                  Add Group Expense
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setAddExpenseModalOpen(false)}
-                className="text-muted-text hover:text-ink-text"
+                className="text-foreground-muted hover:text-foreground cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddExpense} className="space-y-3 font-mono text-xs">
+            <form onSubmit={handleAddExpense} className="space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-semibold text-muted-text">
+                <label className="text-[11px] font-mono uppercase font-semibold text-foreground-muted">
                   Description
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Scuba diving, Grocery run"
+                  placeholder="e.g. Hotel stay, Groceries"
                   value={expenseDesc}
                   onChange={(e) => setExpenseDesc(e.target.value)}
-                  className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
+                  className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-accent focus:outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-semibold text-muted-text">
-                    Total Amount ({currency})
+                  <label className="text-[11px] font-mono uppercase font-semibold text-foreground-muted">
+                    Amount ({currency})
                   </label>
                   <input
                     type="number"
@@ -956,12 +973,12 @@ export default function GroupDetailsPage() {
                     placeholder="0.00"
                     value={expenseAmount}
                     onChange={(e) => setExpenseAmount(e.target.value)}
-                    className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
+                    className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-semibold text-muted-text">
+                  <label className="text-[11px] font-mono uppercase font-semibold text-foreground-muted">
                     Category
                   </label>
                   <input
@@ -969,19 +986,19 @@ export default function GroupDetailsPage() {
                     placeholder="Food, Travel, etc."
                     value={expenseCategory}
                     onChange={(e) => setExpenseCategory(e.target.value)}
-                    className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
+                    className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-accent focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-semibold text-muted-text">
+                <label className="text-[11px] font-mono uppercase font-semibold text-foreground-muted">
                   Paid By
                 </label>
                 <select
                   value={expensePaidBy || user?.uid || members[0]?.id}
                   onChange={(e) => setExpensePaidBy(e.target.value)}
-                  className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
+                  className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3 text-sm text-foreground focus:border-accent focus:outline-none"
                 >
                   {members.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -991,27 +1008,27 @@ export default function GroupDetailsPage() {
                 </select>
               </div>
 
-              <p className="text-[10px] text-muted-text pt-1">
-                Note: Expense will be split equally among all {members.length} members.
+              <p className="text-[11px] text-foreground-muted pt-1">
+                Split equally among all {members.length} members.
               </p>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-fiber-line">
+              <div className="flex justify-end gap-2 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setAddExpenseModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg border border-fiber-line text-muted-text"
+                  className="px-4 h-10 rounded-xl border border-border text-xs font-medium text-foreground-muted cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addTransactionMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 font-semibold uppercase tracking-wider text-[#FFFFFF]"
+                  className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-primary text-xs font-semibold text-primary-foreground cursor-pointer"
                 >
                   {addTransactionMutation.isPending && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   )}
-                  <span>Record</span>
+                  <span>Save Expense</span>
                 </button>
               </div>
             </form>
@@ -1021,34 +1038,34 @@ export default function GroupDetailsPage() {
 
       {/* Record Settlement Modal */}
       {settleModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-xl border border-fiber-line bg-card-bg p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <HandCoins className="h-5 w-5 text-stamp-red" />
-                <h3 className="font-display text-base font-light text-ink-text">
-                  Record Settlement Payment
+                <HandCoins className="h-4 w-4 text-accent" />
+                <h3 className="text-base font-semibold text-foreground">
+                  Record Payment
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSettleModalOpen(false)}
-                className="text-muted-text hover:text-ink-text"
+                className="text-foreground-muted hover:text-foreground cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleRecordSettlement} className="space-y-3 font-mono text-xs">
-              <div className="grid grid-cols-2 gap-2">
+            <form onSubmit={handleRecordSettlement} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-semibold text-muted-text">
-                    Who Paid (Sender)
+                  <label className="text-[11px] font-mono uppercase font-semibold text-foreground-muted">
+                    Paid By
                   </label>
                   <select
                     value={settleFrom || members[0]?.id}
                     onChange={(e) => setSettleFrom(e.target.value)}
-                    className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
+                    className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3 text-sm text-foreground focus:border-accent focus:outline-none"
                   >
                     {members.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1059,13 +1076,13 @@ export default function GroupDetailsPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-semibold text-muted-text">
-                    To Whom (Receiver)
+                  <label className="text-[11px] font-mono uppercase font-semibold text-foreground-muted">
+                    Paid To
                   </label>
                   <select
                     value={settleTo || members[1]?.id || members[0]?.id}
                     onChange={(e) => setSettleTo(e.target.value)}
-                    className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
+                    className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3 text-sm text-foreground focus:border-accent focus:outline-none"
                   >
                     {members.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1077,8 +1094,8 @@ export default function GroupDetailsPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-semibold text-muted-text">
-                  Settlement Amount ({currency})
+                <label className="text-[11px] font-mono uppercase font-semibold text-foreground-muted">
+                  Amount ({currency})
                 </label>
                 <input
                   type="number"
@@ -1087,27 +1104,27 @@ export default function GroupDetailsPage() {
                   placeholder="0.00"
                   value={settleAmount}
                   onChange={(e) => setSettleAmount(e.target.value)}
-                  className="w-full rounded-lg border border-fiber-line bg-paper-bg px-3 py-2 text-ink-text focus:border-stamp-red focus:outline-none"
+                  className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 font-mono text-sm text-foreground focus:border-accent focus:outline-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-fiber-line">
+              <div className="flex justify-end gap-2 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setSettleModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg border border-fiber-line text-muted-text"
+                  className="px-4 h-10 rounded-xl border border-border text-xs font-medium text-foreground-muted cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addSettlementMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 font-semibold uppercase tracking-wider text-[#FFFFFF]"
+                  className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-primary text-xs font-semibold text-primary-foreground cursor-pointer"
                 >
                   {addSettlementMutation.isPending && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   )}
-                  <span>Record Settlement</span>
+                  <span>Save Settlement</span>
                 </button>
               </div>
             </form>

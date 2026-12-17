@@ -20,12 +20,10 @@ export const LogStamp: React.FC<LogStampProps> = ({
   delayMs = 0,
   rotationDeg,
 }) => {
-  // Deterministic or randomized slight rotation between -3deg and -6deg
   const deg = useMemo(() => {
     if (typeof rotationDeg === "number") return rotationDeg;
-    // slight pseudo-random angle based on amount and category name
     const hash = (category.length * 7 + Math.floor(amount)) % 4;
-    return -3 - hash;
+    return -2 - hash;
   }, [rotationDeg, amount, category]);
 
   const isExpense = type === "expense";
@@ -33,20 +31,18 @@ export const LogStamp: React.FC<LogStampProps> = ({
 
   return (
     <div
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold tracking-wider uppercase border-2 rounded-lg shadow-sm select-none animate-stamp"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold tracking-wider uppercase border-2 rounded-xl shadow-xs select-none animate-stamp motion-reduce:animate-none"
       style={
         {
           "--stamp-deg": `${deg}deg`,
           animationDelay: `${delayMs}ms`,
-          color: isExpense ? "var(--stamp-red)" : "var(--thrive-green)",
-          borderColor: isExpense ? "var(--stamp-red)" : "var(--thrive-green)",
-          backgroundColor: isExpense
-            ? "color-mix(in srgb, var(--stamp-red) 6%, transparent)"
-            : "color-mix(in srgb, var(--thrive-green) 6%, transparent)",
+          color: isExpense ? "var(--negative)" : "var(--positive)",
+          borderColor: isExpense ? "var(--negative)" : "var(--positive)",
+          backgroundColor: isExpense ? "var(--negative-soft)" : "var(--positive-soft)",
         } as React.CSSProperties
       }
     >
-      <span className="opacity-90">LOGGED</span>
+      <span className="opacity-90">SAVED</span>
       <span className="opacity-50">·</span>
       <span>{formattedAmt}</span>
       <span className="opacity-50">·</span>
@@ -69,7 +65,7 @@ export const MultiLogStamps: React.FC<{
           type={item.type || "expense"}
           currency={currency}
           delayMs={idx * 85}
-          rotationDeg={-3 - (idx % 4)}
+          rotationDeg={-2 - (idx % 3)}
         />
       ))}
     </div>

@@ -22,6 +22,8 @@ interface AddTransactionSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const QUICK_AMOUNTS = [100, 500, 1000, 2500];
+
 export function AddTransactionSheet({
   open,
   onOpenChange,
@@ -43,7 +45,6 @@ export function AddTransactionSheet({
     { friendName: string; amount: number; direction?: SplitDirection }[]
   >([]);
 
-  // Split management
   const [newSplitFriend, setNewSplitFriend] = useState("");
   const [newSplitAmount, setNewSplitAmount] = useState("");
   const [newSplitDirection, setNewSplitDirection] = useState<SplitDirection>("they_owe_me");
@@ -59,18 +60,28 @@ export function AddTransactionSheet({
       return;
     }
 
-    setSplits((prev) => [
-      ...prev,
+    const updatedSplits = [
+      ...splits,
       { friendName: newSplitFriend.trim(), amount: splitVal, direction: newSplitDirection },
-    ]);
+    ];
+    setSplits(updatedSplits);
     setNewSplitFriend("");
     setNewSplitAmount("");
     setNewSplitDirection("they_owe_me");
 
     const totalVal = parseFloat(amount) || 0;
-    const currentFriendTotal =
-      splits.reduce((acc, s) => acc + s.amount, 0) + splitVal;
-    const remaining = Math.max(0, totalVal - currentFriendTotal);
+    const currentFriendTotal = updatedSplits.reduce((acc, s) => acc + s.amount, 0);
+    setUserShare(Math.max(0, totalVal - currentFriendTotal).toString());
+  };
+
+  const handleSplitEqually = () => {
+    const totalVal = parseFloat(amount) || 0;
+    if (totalVal <= 0 || splits.length === 0) return;
+    const peopleCount = splits.length + 1;
+    const perPerson = Number((totalVal / peopleCount).toFixed(2));
+    const nextSplits = splits.map((s) => ({ ...s, amount: perPerson }));
+    setSplits(nextSplits);
+    const remaining = Math.max(0, Number((totalVal - perPerson * nextSplits.length).toFixed(2)));
     setUserShare(remaining.toString());
   };
 
@@ -86,6 +97,11 @@ export function AddTransactionSheet({
     const num = parseFloat(val) || 0;
     const friendsTotal = splits.reduce((acc, s) => acc + s.amount, 0);
     setUserShare(Math.max(0, num - friendsTotal).toString());
+  };
+
+  const handleAddQuickAmount = (delta: number) => {
+    const current = parseFloat(amount) || 0;
+    handleAmountChange(String(current + delta));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -117,7 +133,8 @@ export function AddTransactionSheet({
         rawInput: `Manual: ${description.trim()} (${type})`,
         source: "manual",
         splits: splits.map((s) => ({
-          friendId: friends.find((f) => f.name.toLowerCase() === s.friendName.toLowerCase())?.id || "",
+          friendId:
+            friends.find((f) => f.name.toLowerCase() === s.friendName.toLowerCase())?.id || "",
           friendName: s.friendName,
           amount: s.amount,
           direction: s.direction || "they_owe_me",
@@ -125,7 +142,7 @@ export function AddTransactionSheet({
       });
 
       toast.success(
-        `Recorded ${formatCurrency(totalAmount, userProfile?.currency)} in ledger`
+        `Saved ${formatCurrency(totalAmount, userProfile?.currency)}`
       );
       setAmount("");
       setUserShare("");
@@ -135,38 +152,36 @@ export function AddTransactionSheet({
       onOpenChange(false);
     } catch (err: any) {
       console.error(err);
-      toast.error(err.message || "Failed to log transaction");
+      toast.error(err.message || "Failed to save transaction");
     }
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="sm:max-w-lg overflow-y-auto bg-card-bg border-l border-fiber-line text-ink-text p-6">
-        <SheetHeader className="pb-4 border-b border-fiber-line">
-          <SheetTitle className="font-display text-xl font-light text-ink-text flex items-center gap-2">
-            <span>Manual Register Entry</span>
+      <SheetContent side="right" className="sm:max-w-lg overflow-y-auto bg-surface border-l border-border text-foreground p-6">
+        <SheetHeader className="pb-4 border-b border-border">
+          <SheetTitle className="font-display text-xl font-medium text-foreground">
+            Add Transaction
           </SheetTitle>
-          <SheetDescription className="text-xs font-mono text-muted-text">
-            Log a debit or credit record directly into the ledger.
+          <SheetDescription className="text-xs text-foreground-muted">
+            Save an expense or income directly to your transactions.
           </SheetDescription>
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-          {/* Type Toggle */}
-          <div className="flex rounded-lg border border-fiber-line bg-paper-bg p-0.5 text-xs font-mono">
+          {/* 3D Expense / Income Toggle */}
+          <div className="grid grid-cols-2 rounded-xl border border-border bg-surface-subtle p-1 text-xs font-mono gap-1">
             <button
               type="button"
-              onClick={() => {
-                setType("expense");
-              }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-[3px] transition-colors ${
+              onClick={() => setType("expense")}
+              className={`flex items-center justify-center gap-1.5 h-10 rounded-lg transition-all cursor-pointer ${
                 type === "expense"
-                  ? "bg-stamp-red text-[#FFFFFF] font-bold"
-                  : "text-muted-text hover:text-ink-text"
+                  ? "bg-negative text-white font-semibold shadow-xs"
+                  : "text-foreground-muted hover:text-foreground"
               }`}
             >
               <ArrowDownRight className="h-3.5 w-3.5" />
-              <span>Debit / Expense</span>
+              <span>Expense</span>
             </button>
             <button
               type="button"
@@ -174,21 +189,21 @@ export function AddTransactionSheet({
                 setType("income");
                 setSplits([]);
               }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-[3px] transition-colors ${
+              className={`flex items-center justify-center gap-1.5 h-10 rounded-lg transition-all cursor-pointer ${
                 type === "income"
-                  ? "bg-thrive-green text-[#FFFFFF] font-bold"
-                  : "text-muted-text hover:text-ink-text"
+                  ? "bg-positive text-white font-semibold shadow-xs"
+                  : "text-foreground-muted hover:text-foreground"
               }`}
             >
               <ArrowUpRight className="h-3.5 w-3.5" />
-              <span>Credit / Income</span>
+              <span>Income</span>
             </button>
           </div>
 
-          {/* Amount */}
-          <div className="space-y-1">
-            <label className="block text-[10px] font-mono uppercase text-muted-text tracking-wider">
-              Total Amount ({userProfile?.currency || "INR"})
+          {/* Amount + Quick Add Chips */}
+          <div className="space-y-2">
+            <label className="block text-[11px] font-mono uppercase text-foreground-muted tracking-wider">
+              Amount ({userProfile?.currency || "INR"})
             </label>
             <input
               type="number"
@@ -196,88 +211,111 @@ export function AddTransactionSheet({
               placeholder="0.00"
               value={amount}
               onChange={(e) => handleAmountChange(e.target.value)}
-              className="w-full h-10 rounded-lg border border-fiber-line bg-paper-bg px-3 text-base font-mono font-bold text-ink-text focus:border-stamp-red focus:outline-none"
+              className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-base font-mono font-bold text-foreground focus:border-accent focus:outline-none"
               required
             />
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {QUICK_AMOUNTS.map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => handleAddQuickAmount(val)}
+                  className="px-2.5 py-1 rounded-lg border border-border bg-surface-subtle/60 hover:bg-surface-subtle text-[11px] font-mono text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
+                >
+                  +{val}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Description */}
-          <div className="space-y-1">
-            <label className="block text-[10px] font-mono uppercase text-muted-text tracking-wider">
-              Particulars / Description
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-mono uppercase text-foreground-muted tracking-wider">
+              Description
             </label>
             <input
-              placeholder="e.g. Dinner, Grocery run, Salary"
+              placeholder="e.g. Dinner, Groceries, Monthly Salary"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
-              className="w-full h-8 rounded-lg border border-fiber-line bg-paper-bg px-2.5 text-xs text-ink-text focus:border-stamp-red focus:outline-none"
+              className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-accent focus:outline-none"
             />
           </div>
 
-          {/* Category */}
-          <div className="space-y-1">
-            <label className="block text-[10px] font-mono uppercase text-muted-text tracking-wider">
-              Ledger Account (Category)
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-8 rounded-lg border border-fiber-line bg-paper-bg px-2.5 text-xs text-ink-text focus:border-stamp-red focus:outline-none"
-              required
-            >
-              <option value="">Select an account</option>
-              {categories.map((cat) => (
-                <option key={cat.id || cat.name} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Category + Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-mono uppercase text-foreground-muted tracking-wider">
+                Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3 text-xs text-foreground focus:border-accent focus:outline-none"
+                required
+              >
+                <option value="">Select category</option>
+                {categories.map((cat) => (
+                  <option key={cat.id || cat.name} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          {/* Date */}
-          <div className="space-y-1">
-            <label className="block text-[10px] font-mono uppercase text-muted-text tracking-wider">
-              Date of Entry
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className="w-full h-8 rounded-lg border border-fiber-line bg-paper-bg px-2.5 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none"
-            />
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-mono uppercase text-foreground-muted tracking-wider">
+                Date
+              </label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3 text-xs font-mono text-foreground focus:border-accent focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Splits section (Expenses only) */}
           {type === "expense" && (
-            <div className="rounded-lg border border-fiber-line bg-paper-bg p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold uppercase text-ink-text tracking-wider">
-                  Split with friends (optional)
+            <div className="rounded-xl border border-border bg-surface-subtle/50 p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-semibold uppercase text-foreground tracking-wider">
+                  Split with Friends (Optional)
                 </span>
-                <span className="text-[10px] font-mono text-muted-text">
-                  Your share: {formatCurrency(parseFloat(userShare) || 0, userProfile?.currency)}
-                </span>
+                <div className="flex items-center gap-2">
+                  {splits.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleSplitEqually}
+                      className="text-[10px] font-mono font-semibold text-accent hover:underline cursor-pointer"
+                    >
+                      Split equally
+                    </button>
+                  )}
+                  <span className="text-[11px] font-mono text-foreground-muted">
+                    Your share: {formatCurrency(parseFloat(userShare) || 0, userProfile?.currency)}
+                  </span>
+                </div>
               </div>
 
-              {/* Existing splits */}
               {splits.length > 0 && (
-                <div className="space-y-1.5 divide-y divide-fiber-line">
+                <div className="space-y-1.5 divide-y divide-border">
                   {splits.map((s, idx) => {
                     const isIOweThem = s.direction === "i_owe_them";
                     return (
                       <div
                         key={idx}
-                        className="flex items-center justify-between pt-1 text-xs font-mono"
+                        className="flex items-center justify-between pt-1.5 text-xs font-mono"
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-ink-text">{s.friendName}</span>
+                          <span className="font-semibold text-foreground">{s.friendName}</span>
                           <span
-                            className={`text-[9px] uppercase px-1 py-0.2 rounded-[2px] border font-bold ${
+                            className={`text-[10px] uppercase px-1.5 py-0.5 rounded-md border font-semibold ${
                               isIOweThem
-                                ? "border-stamp-red/40 bg-stamp-red/10 text-stamp-red"
-                                : "border-thrive-green/40 bg-thrive-green/10 text-thrive-green"
+                                ? "border-negative/30 bg-negative-soft text-negative"
+                                : "border-positive/30 bg-positive-soft text-positive"
                             }`}
                           >
                             {isIOweThem ? "You owe" : "Owes you"}
@@ -286,7 +324,7 @@ export function AddTransactionSheet({
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-mono font-bold ${
-                              isIOweThem ? "text-stamp-red" : "text-thrive-green"
+                              isIOweThem ? "text-negative" : "text-positive"
                             }`}
                           >
                             {formatCurrency(s.amount, userProfile?.currency)}
@@ -294,7 +332,8 @@ export function AddTransactionSheet({
                           <button
                             type="button"
                             onClick={() => handleRemoveSplit(idx)}
-                            className="text-muted-text hover:text-stamp-red"
+                            className="text-foreground-muted hover:text-negative cursor-pointer"
+                            aria-label={`Remove ${s.friendName}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -305,25 +344,24 @@ export function AddTransactionSheet({
                 </div>
               )}
 
-              {/* Add Split row */}
-              <div className="flex gap-1.5 pt-1">
+              <div className="flex flex-wrap sm:flex-nowrap gap-1.5 pt-1">
                 <input
                   placeholder="Friend name"
                   value={newSplitFriend}
                   onChange={(e) => setNewSplitFriend(e.target.value)}
-                  className="h-8 text-xs flex-1 rounded-lg border border-fiber-line bg-card-bg px-2 text-ink-text focus:outline-none"
+                  className="h-9 text-xs flex-1 min-w-[100px] rounded-xl border border-border bg-surface px-2.5 text-foreground focus:outline-none"
                 />
                 <input
                   type="number"
                   placeholder="Amount"
                   value={newSplitAmount}
                   onChange={(e) => setNewSplitAmount(e.target.value)}
-                  className="h-8 text-xs w-20 rounded-lg border border-fiber-line bg-card-bg px-2 font-mono text-ink-text focus:outline-none"
+                  className="h-9 text-xs w-20 rounded-xl border border-border bg-surface px-2.5 font-mono text-foreground focus:outline-none"
                 />
                 <select
                   value={newSplitDirection}
                   onChange={(e) => setNewSplitDirection(e.target.value as SplitDirection)}
-                  className="h-8 text-[10px] font-mono uppercase font-bold rounded-lg border border-fiber-line bg-card-bg px-1 text-ink-text focus:outline-none"
+                  className="h-9 text-[10px] font-mono uppercase font-semibold rounded-xl border border-border bg-surface px-2 text-foreground focus:outline-none"
                 >
                   <option value="they_owe_me">Owes you</option>
                   <option value="i_owe_them">You owe</option>
@@ -331,7 +369,8 @@ export function AddTransactionSheet({
                 <button
                   type="button"
                   onClick={handleAddSplit}
-                  className="h-8 px-2.5 rounded-lg border border-fiber-line bg-card-bg hover:border-stamp-red text-ink-text flex items-center justify-center shrink-0"
+                  className="h-9 px-3 rounded-xl border border-border bg-surface hover:bg-surface-hover text-foreground flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Add friend split"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -339,18 +378,18 @@ export function AddTransactionSheet({
             </div>
           )}
 
-          {/* Submit */}
+          {/* 3D Submit */}
           <button
             type="submit"
             disabled={addTransactionMutation.isPending}
-            className={`w-full h-10 rounded-lg font-mono font-bold text-xs uppercase tracking-wider text-[#FFFFFF] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 ${
-              type === "income" ? "bg-thrive-green hover:bg-thrive-green/90" : "bg-stamp-red hover:bg-stamp-red/90"
+            className={`w-full h-11 rounded-xl font-semibold text-xs text-white flex items-center justify-center gap-2 transition-all tab-card-3d disabled:opacity-50 cursor-pointer ${
+              type === "income"
+                ? "bg-positive hover:bg-positive/90"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
             }`}
           >
-            {addTransactionMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : null}
-            <span>Record {type === "income" ? "Credit" : "Debit"}</span>
+            {addTransactionMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>Save {type === "income" ? "Income" : "Expense"}</span>
           </button>
         </form>
       </SheetContent>

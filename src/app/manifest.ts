@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/dashboard",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#EDF1E6", // paper-bg from the Ledger design system
-    theme_color: "#12201A", // ink-bg — sets the OS/browser chrome color on launch
+    background_color: "#FAF8F4", // Warm Ivory Paper canvas
+    theme_color: "#0B0D12", // Obsidian Slate chrome color
     categories: ["finance", "productivity"],
     icons: [
       {

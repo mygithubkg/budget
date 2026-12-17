@@ -33,6 +33,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   updateCurrency: (currency: string) => Promise<void>;
+  updateAvatar: (avatarId: string | null) => Promise<void>;
   refreshProfile: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
   sendVerificationEmail: () => Promise<void>;
@@ -59,6 +60,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           uid: authUser.uid,
           displayName,
           email: authUser.email,
+          photoURL: authUser.photoURL || null,
+          avatarId: null,
           currency: "INR",
           createdAt: new Date().toISOString(),
           defaultCategories: DEFAULT_CATEGORIES,
@@ -91,6 +94,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           uid: authUser.uid,
           displayName: data.displayName || authUser.displayName || "User",
           email: data.email || authUser.email,
+          photoURL: authUser.photoURL || data.photoURL || null,
+          avatarId: data.avatarId || null,
           currency: data.currency || "INR",
           createdAt: data.createdAt ? data.createdAt.toDate?.()?.toISOString?.() || new Date().toISOString() : new Date().toISOString(),
           defaultCategories: data.defaultCategories || DEFAULT_CATEGORIES,
@@ -103,6 +108,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         uid: authUser.uid,
         displayName: customName || authUser.displayName || "User",
         email: authUser.email,
+        photoURL: authUser.photoURL || null,
+        avatarId: null,
         currency: "INR",
         createdAt: new Date().toISOString(),
         defaultCategories: DEFAULT_CATEGORIES,
@@ -121,6 +128,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           uid: auth.currentUser.uid,
           displayName: data.displayName || auth.currentUser.displayName,
           email: data.email || auth.currentUser.email,
+          photoURL: auth.currentUser.photoURL || data.photoURL || null,
+          avatarId: data.avatarId || null,
           currency: data.currency || "INR",
           createdAt: data.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
           defaultCategories: data.defaultCategories || DEFAULT_CATEGORIES,
@@ -215,6 +224,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateAvatar = async (avatarId: string | null) => {
+    if (!user) return;
+    try {
+      const userRef = doc(db, "users", user.uid);
+      await setDoc(userRef, { avatarId }, { merge: true });
+      setUserProfile((prev) => (prev ? { ...prev, avatarId } : null));
+    } catch (err) {
+      console.error("Failed to update avatar:", err);
+      throw err;
+    }
+  };
+
   const getIdToken = async (): Promise<string | null> => {
     if (!auth.currentUser) return null;
     return await auth.currentUser.getIdToken();
@@ -231,6 +252,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         logout,
         updateCurrency,
+        updateAvatar,
         refreshProfile,
         getIdToken,
         sendVerificationEmail,

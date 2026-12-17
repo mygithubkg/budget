@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 
 interface EmptyStateProps {
   title?: string;
@@ -11,27 +11,27 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
-  title = "No ledger entries recorded yet",
-  description = "Start by chatting in the register to record your first expense, income, or split.",
+  title = "No transactions recorded yet",
+  description = "Start by typing in AI Chat to add your first expense, income, or shared split.",
   actionHref = "/chat",
-  actionText = "Open Register",
+  actionText = "Open AI Chat",
   onActionClick,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-fiber-line p-10 text-center bg-card-bg/60 text-ink-text">
-      <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-fiber-line bg-paper-bg text-stamp-red shadow-sm mb-3">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong p-8 sm:p-10 text-center bg-surface/60 text-foreground">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-subtle text-accent mb-3.5">
         <BookOpen className="h-5 w-5" />
       </div>
-      <h3 className="font-display text-base font-light text-ink-text">{title}</h3>
-      <p className="mt-1 max-w-sm text-xs font-sans text-muted-text leading-relaxed">
+      <h3 className="font-display text-lg font-medium text-foreground">{title}</h3>
+      <p className="mt-1.5 max-w-sm text-xs text-foreground-muted leading-relaxed">
         {description}
       </p>
 
-      <div className="mt-4 flex flex-wrap gap-2 justify-center">
+      <div className="mt-5 flex flex-wrap gap-2.5 justify-center">
         {actionHref && (
           <Link
             href={actionHref}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-stamp-red hover:bg-stamp-red/90 px-3.5 py-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#FFFFFF] transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-4 h-10 text-xs font-semibold text-primary-foreground transition-colors shadow-xs"
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span>{actionText}</span>
@@ -39,10 +39,12 @@ export function EmptyState({
         )}
         {onActionClick && (
           <button
+            type="button"
             onClick={onActionClick}
-            className="rounded-lg border border-fiber-line bg-paper-bg px-3 py-1.5 text-xs font-mono uppercase tracking-wider text-ink-text hover:border-stamp-red transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle px-4 h-10 text-xs font-medium text-foreground transition-colors cursor-pointer"
           >
-            Manual Record
+            <Plus className="h-3.5 w-3.5" />
+            <span>Manual Entry</span>
           </button>
         )}
       </div>

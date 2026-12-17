@@ -1,640 +1,656 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { useFriends, useFriendLedger, useSettleUp } from "@/hooks/useFriends";
+import { useFriends, useFriendLedger } from "@/hooks/useFriends";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { GroupsListView } from "@/components/groups/GroupsListView";
-import { MobileFriendsView } from "@/components/mobile/MobileFriendsView";
 import { ShareStatementModal } from "@/components/friends/ShareStatementModal";
+import { FriendLedgerDetail } from "@/components/friends/FriendLedgerDetail";
+import { SettleUpDialog } from "@/components/friends/SettleUpDialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   Users,
   UserCheck,
   ArrowUpRight,
   ArrowDownRight,
   HandCoins,
-  History,
-  Calendar,
-  Check,
-  Receipt,
-  Loader2,
   ChevronRight,
-  X,
   Compass,
-  Share2,
+  Search,
   Sparkles,
+  X,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
-import { format } from "date-fns";
 import { Friend } from "@/types";
-import { toast } from "sonner";
 
 export const dynamic = "force-dynamic";
+
+type BalanceFilter = "all" | "owed" | "owe" | "settled";
+type FriendsTab = "direct" | "groups";
 
 export default function FriendsDebtPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const activeTab = searchParams.get("tab") || "direct";
+  const activeTab: FriendsTab =
+    searchParams.get("tab") === "groups" ? "groups" : "direct";
+
+  const baseId = useId();
+  const searchInputId = `${baseId}-search`;
+  const tabDirectId = `${baseId}-tab-direct`;
+  const tabGroupsId = `${baseId}-tab-groups`;
+  const panelDirectId = `${baseId}-panel-direct`;
+  const panelGroupsId = `${baseId}-panel-groups`;
+
+  const tabDirectRef = useRef<HTMLButtonElement>(null);
+  const tabGroupsRef = useRef<HTMLButtonElement>(null);
 
   const { userProfile, user } = useAuth();
   const { data: friends = [], isLoading } = useFriends();
-  const settleUpMutation = useSettleUp();
 
-  const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null);
+  const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>("all");
+  const [settleFriendId, setSettleFriendId] = useState<string | null>(null);
   const [settleModalOpen, setSettleModalOpen] = useState(false);
-  const [settleAmount, setSettleAmount] = useState<string>("");
-  const [settleNote, setSettleNote] = useState<string>("Settled up");
-  const [shareModalFriend, setShareModalFriend] = useState<Friend | null>(null);
+  const [shareFriendId, setShareFriendId] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const currency = userProfile?.currency || "INR";
 
-  // Compute friend totals
-  const totalOwedToYou = friends
-    .filter((f) => f.balance > 0)
-    .reduce((sum, f) => sum + f.balance, 0);
+  const sortedFriends = useMemo(() => {
+    return [...friends].sort((a, b) => {
+      const aUnsettled = a.balance !== 0 ? 1 : 0;
+      const bUnsettled = b.balance !== 0 ? 1 : 0;
+      if (aUnsettled !== bUnsettled) return bUnsettled - aUnsettled;
+      if (Math.abs(b.balance) !== Math.abs(a.balance)) {
+        return Math.abs(b.balance) - Math.abs(a.balance);
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }, [friends]);
 
-  const totalYouOwe = friends
-    .filter((f) => f.balance < 0)
-    .reduce((sum, f) => sum + Math.abs(f.balance), 0);
+  // Auto-select top friend on desktop (>=1024px) without opening the mobile sheet
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (
+      activeTab === "direct" &&
+      sortedFriends.length > 0 &&
+      !selectedFriendId &&
+      window.matchMedia("(min-width: 1024px)").matches
+    ) {
+      setSelectedFriendId(sortedFriends[0].id);
+    }
+  }, [activeTab, sortedFriends, selectedFriendId]);
+
+  const selectedFriend = useMemo(
+    () => friends.find((f) => f.id === selectedFriendId) || null,
+    [friends, selectedFriendId]
+  );
+
+  const settleFriend = useMemo(
+    () => friends.find((f) => f.id === settleFriendId) || null,
+    [friends, settleFriendId]
+  );
+
+  const shareFriend = useMemo(
+    () => friends.find((f) => f.id === shareFriendId) || null,
+    [friends, shareFriendId]
+  );
+
+  const totalOwedToYou = useMemo(
+    () =>
+      friends
+        .filter((f) => f.balance > 0)
+        .reduce((sum, f) => sum + f.balance, 0),
+    [friends]
+  );
+
+  const totalYouOwe = useMemo(
+    () =>
+      friends
+        .filter((f) => f.balance < 0)
+        .reduce((sum, f) => sum + Math.abs(f.balance), 0),
+    [friends]
+  );
 
   const netBalance = totalOwedToYou - totalYouOwe;
 
-  const handleOpenSettle = (friend: Friend, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setSelectedFriend(friend);
-    setSettleAmount(Math.abs(friend.balance).toString());
-    setSettleNote("Settled up");
+  const filteredFriends = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return sortedFriends.filter((f) => {
+      if (q && !f.name.toLowerCase().includes(q)) return false;
+      if (balanceFilter === "owed") return f.balance > 0;
+      if (balanceFilter === "owe") return f.balance < 0;
+      if (balanceFilter === "settled") return f.balance === 0;
+      return true;
+    });
+  }, [sortedFriends, searchQuery, balanceFilter]);
+
+  const handleSelectFriend = (friendId: string) => {
+    setSelectedFriendId(friendId);
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(min-width: 1024px)").matches
+    ) {
+      setMobileSheetOpen(true);
+    }
+  };
+
+  const handleOpenSettle = (friend: Friend) => {
+    setSettleFriendId(friend.id);
     setSettleModalOpen(true);
   };
 
-  const handleConfirmSettle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedFriend) return;
-
-    const amt = parseFloat(settleAmount);
-    if (isNaN(amt) || amt <= 0) {
-      toast.error("Please enter a valid positive settlement amount");
-      return;
-    }
-
-    try {
-      await settleUpMutation.mutateAsync({
-        friendId: selectedFriend.id,
-        amount: amt,
-        note: settleNote.trim(),
-      });
-
-      toast.success(`Settlement of ${formatCurrency(amt, currency)} recorded for ${selectedFriend.name}!`);
-      setSettleModalOpen(false);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to record settlement");
-    }
+  const handleOpenShare = (friend: Friend) => {
+    setShareFriendId(friend.id);
+    setShareModalOpen(true);
   };
 
-  const handleTabChange = (tabKey: string) => {
+  const handleTabChange = (tabKey: FriendsTab) => {
     router.replace(`/dashboard/friends?tab=${tabKey}`, { scroll: false });
   };
 
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    current: FriendsTab
+  ) => {
+    let next: FriendsTab | null = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      next = current === "direct" ? "groups" : "direct";
+    } else if (e.key === "Home") {
+      next = "direct";
+    } else if (e.key === "End") {
+      next = "groups";
+    }
+
+    if (next) {
+      e.preventDefault();
+      handleTabChange(next);
+      if (next === "direct") {
+        tabDirectRef.current?.focus();
+      } else {
+        tabGroupsRef.current?.focus();
+      }
+    }
+  };
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || balanceFilter !== "all";
+
   return (
-    <>
-      {/* ── Mobile UI v4 (<640px) ── */}
-      <div className="block sm:hidden px-3.5 py-4">
-        <MobileFriendsView
-          friends={friends}
-          currency={currency}
-          onSelectFriend={(f) => {
-            setSelectedFriend(f);
-            setSettleAmount(f.balance < 0 ? String(Math.abs(f.balance)) : "");
-          }}
-          onOpenSettle={handleOpenSettle}
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-        />
-      </div>
+    <div className="flex-1 space-y-4 sm:space-y-5 px-3.5 py-4 sm:p-6 lg:p-8 max-w-6xl mx-auto text-foreground">
+      {/* Slim Segmented Section Switcher + Secondary AI Split Shortcut */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Friends Sections"
+          className="inline-grid grid-cols-2 rounded-2xl border border-border bg-surface p-1 card-shadow w-full sm:w-auto sm:min-w-[320px]"
+        >
+          <button
+            ref={tabDirectRef}
+            id={tabDirectId}
+            role="tab"
+            aria-selected={activeTab === "direct"}
+            aria-controls={panelDirectId}
+            tabIndex={activeTab === "direct" ? 0 : -1}
+            type="button"
+            onClick={() => handleTabChange("direct")}
+            onKeyDown={(e) => handleTabKeyDown(e, "direct")}
+            className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              activeTab === "direct"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-foreground-muted hover:text-foreground hover:bg-surface-subtle/70"
+            }`}
+          >
+            <Users className="h-4 w-4 shrink-0" />
+            <span>1:1 Friends ({friends.length})</span>
+          </button>
 
-      {/* ── Desktop (>=640px) ── */}
-      <div className="hidden sm:block flex-1 space-y-6 p-6 lg:p-8 max-w-6xl mx-auto text-on-surface">
-        {/* Top Segmented Sub-Tab Bar */}
-        <div className="flex items-center justify-between border-b border-outline-variant/40 pb-4">
-          <div className="flex rounded-2xl border border-outline-variant/40 bg-surface-container-low p-1 text-xs font-jetbrains-mono gap-1">
-            <button
-              type="button"
-              onClick={() => handleTabChange("direct")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all whitespace-nowrap font-medium ${
-                activeTab === "direct"
-                  ? "bg-primary text-on-primary font-bold shadow-sm"
-                  : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60"
-              }`}
-            >
-              <Users className="h-4 w-4" />
-              <span>1:1 Friends ({friends.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("groups")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all whitespace-nowrap font-medium ${
-                activeTab === "groups"
-                  ? "bg-primary text-on-primary font-bold shadow-sm"
-                  : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60"
-              }`}
-            >
-              <Compass className="h-4 w-4" />
-              <span>Trip Groups</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs font-jetbrains-mono text-on-surface-variant">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Shared Accounts Register</span>
-          </div>
+          <button
+            ref={tabGroupsRef}
+            id={tabGroupsId}
+            role="tab"
+            aria-selected={activeTab === "groups"}
+            aria-controls={panelGroupsId}
+            tabIndex={activeTab === "groups" ? 0 : -1}
+            type="button"
+            onClick={() => handleTabChange("groups")}
+            onKeyDown={(e) => handleTabKeyDown(e, "groups")}
+            className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              activeTab === "groups"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-foreground-muted hover:text-foreground hover:bg-surface-subtle/70"
+            }`}
+          >
+            <Compass className="h-4 w-4 shrink-0" />
+            <span>Trip Groups</span>
+          </button>
         </div>
 
-        {activeTab === "groups" ? (
+        <Link
+          href={`/chat?prefill=${encodeURIComponent(
+            "Split dinner 1200 with "
+          )}`}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-foreground px-4 min-h-[44px] h-11 text-xs font-semibold transition-colors card-shadow shrink-0"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-accent" />
+          <span>Split in AI Chat</span>
+        </Link>
+      </div>
+
+      {/* Tab Panels */}
+      {activeTab === "groups" ? (
+        <div
+          id={panelGroupsId}
+          role="tabpanel"
+          aria-labelledby={tabGroupsId}
+          tabIndex={0}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
+        >
           <GroupsListView />
-        ) : (
-          <div className="space-y-6">
-            {/* 3 Top Summary Metric Cards */}
-            <div className="grid grid-cols-3 gap-4">
-              <StatsCard
-                title="Friends Owe You"
-                value={`+${formatCurrency(totalOwedToYou, currency)}`}
-                subtitle={`${friends.filter((f) => f.balance > 0).length} pending credit`}
-                icon={ArrowUpRight}
-                type="income"
-              />
-              <StatsCard
-                title="You Owe Friends"
-                value={`−${formatCurrency(totalYouOwe, currency)}`}
-                subtitle={`${friends.filter((f) => f.balance < 0).length} pending debit`}
-                icon={ArrowDownRight}
-                type="expense"
-              />
-              <StatsCard
-                title="Net Debt Position"
-                value={`${netBalance >= 0 ? "+" : "−"}${formatCurrency(Math.abs(netBalance), currency)}`}
-                subtitle={netBalance >= 0 ? "Overall credit balance" : "Overall debit balance"}
-                icon={HandCoins}
-                type={netBalance >= 0 ? "income" : "expense"}
-              />
+        </div>
+      ) : (
+        <div
+          id={panelDirectId}
+          role="tabpanel"
+          aria-labelledby={tabDirectId}
+          tabIndex={0}
+          className="space-y-4 sm:space-y-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
+        >
+          {/* Mobile Compact Net Balance Strip (<640px) to keep Friends list above the fold */}
+          <div className="sm:hidden rounded-2xl border border-border bg-surface p-4 card-shadow space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-mono uppercase tracking-wider text-foreground-muted">
+                  Net Friends Balance
+                </span>
+                <p
+                  className={`font-mono text-2xl font-bold tracking-tight tabular-nums mt-0.5 ${
+                    netBalance > 0
+                      ? "text-positive"
+                      : netBalance < 0
+                      ? "text-negative"
+                      : "text-foreground"
+                  }`}
+                >
+                  {netBalance >= 0 ? "+" : "−"}
+                  {formatCurrency(Math.abs(netBalance), currency)}
+                </p>
+              </div>
+              <span
+                className={`text-xs font-mono font-semibold px-2.5 py-1 rounded-full border ${
+                  netBalance > 0
+                    ? "border-positive/25 bg-positive-soft text-positive"
+                    : netBalance < 0
+                    ? "border-negative/25 bg-negative-soft text-negative"
+                    : "border-border bg-surface-subtle text-foreground-muted"
+                }`}
+              >
+                {netBalance > 0
+                  ? "Owed to you"
+                  : netBalance < 0
+                  ? "You owe"
+                  : "All settled"}
+              </span>
             </div>
 
-            {/* Master-Detail 2-Column Container */}
-            <div className="grid grid-cols-12 gap-6 items-start">
-              {/* Left Pane (5 cols): Friends List */}
-              <div className="col-span-5 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-5 desktop-card-hover space-y-3">
-                <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-primary" />
-                    <h2 className="font-display text-sm font-light text-on-surface">
-                      Friend Accounts
-                    </h2>
-                  </div>
-                  <span className="font-jetbrains-mono text-[10px] uppercase text-on-surface-variant border border-outline-variant/40 px-2 py-0.5 rounded-full bg-surface-container-low">
-                    {friends.length} friend{friends.length === 1 ? "" : "s"}
-                  </span>
+            <div className="grid grid-cols-2 gap-2 border-t border-border pt-2.5 text-xs font-mono">
+              <div className="flex items-center justify-between rounded-xl bg-surface-subtle/60 px-2.5 py-1.5">
+                <span className="text-foreground-muted">Owed</span>
+                <strong className="text-positive tabular-nums">
+                  +{formatCurrency(totalOwedToYou, currency)}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-surface-subtle/60 px-2.5 py-1.5">
+                <span className="text-foreground-muted">You owe</span>
+                <strong className="text-negative tabular-nums">
+                  −{formatCurrency(totalYouOwe, currency)}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop & Tablet 3-Column KPI Grid (>=640px) */}
+          <div className="hidden sm:grid sm:grid-cols-3 gap-4">
+            <StatsCard
+              title="Money Owed to You"
+              value={`+${formatCurrency(totalOwedToYou, currency)}`}
+              subtitle={`${
+                friends.filter((f) => f.balance > 0).length
+              } pending`}
+              icon={ArrowUpRight}
+              type="income"
+            />
+            <StatsCard
+              title="What You Owe"
+              value={`−${formatCurrency(totalYouOwe, currency)}`}
+              subtitle={`${
+                friends.filter((f) => f.balance < 0).length
+              } pending`}
+              icon={ArrowDownRight}
+              type="expense"
+            />
+            <StatsCard
+              title="Friends Balance"
+              value={`${netBalance >= 0 ? "+" : "−"}${formatCurrency(
+                Math.abs(netBalance),
+                currency
+              )}`}
+              subtitle={
+                netBalance > 0
+                  ? "Net owed to you"
+                  : netBalance < 0
+                  ? "Net you owe"
+                  : "All settled up"
+              }
+              icon={HandCoins}
+              type={
+                netBalance > 0
+                  ? "income"
+                  : netBalance < 0
+                  ? "expense"
+                  : "neutral"
+              }
+            />
+          </div>
+
+          {/* Master-Detail Container */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left Pane (5 cols on lg): Searchable Friends List */}
+            <div className="lg:col-span-5 rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow space-y-3.5">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-accent" />
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Your Friends
+                  </h2>
+                </div>
+                <span className="font-mono text-xs text-foreground-muted border border-border px-2.5 py-0.5 rounded-full bg-surface-subtle">
+                  {filteredFriends.length} shown
+                </span>
+              </div>
+
+              {/* Search & Filter Controls */}
+              <div className="space-y-2.5">
+                <div className="relative">
+                  <label htmlFor={searchInputId} className="sr-only">
+                    Search friends by name
+                  </label>
+                  <Search className="h-4 w-4 text-foreground-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id={searchInputId}
+                    type="text"
+                    autoComplete="off"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search friends..."
+                    className="w-full h-10 rounded-xl border border-border bg-surface-subtle/60 pl-9 pr-9 text-base sm:text-xs text-foreground placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear search"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-subtle cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
 
-                {isLoading ? (
-                  <div className="space-y-2">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-14 bg-surface-container-low border border-outline-variant/40 rounded-2xl animate-pulse" />
-                    ))}
-                  </div>
-                ) : friends.length === 0 ? (
-                  <EmptyState
-                    title="No friend debts recorded"
-                    description="Whenever you split an expense in Chat (e.g. 'Dinner 600, Rohit owes 300'), Rohit will appear here automatically."
-                  />
-                ) : (
-                  <div className="space-y-1.5 max-h-[520px] overflow-y-auto pr-1">
-                    {friends.map((friend) => {
-                      const owesYou = friend.balance > 0;
-                      const youOwe = friend.balance < 0;
-                      const isSettled = friend.balance === 0;
-                      const isSelected = selectedFriend?.id === friend.id;
+                <div
+                  className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+                  role="group"
+                  aria-label="Filter friends by balance"
+                >
+                  {(
+                    [
+                      { id: "all", label: "All" },
+                      { id: "owed", label: "Owed to you" },
+                      { id: "owe", label: "You owe" },
+                      { id: "settled", label: "Settled" },
+                    ] as { id: BalanceFilter; label: string }[]
+                  ).map((chip) => {
+                    const active = balanceFilter === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setBalanceFilter(chip.id)}
+                        className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-mono border whitespace-nowrap transition-colors cursor-pointer ${
+                          active
+                            ? "border-accent/40 bg-accent-soft text-accent font-semibold"
+                            : "border-border bg-surface-subtle/50 text-foreground-muted hover:text-foreground"
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                      return (
-                        <div
-                          key={friend.id}
-                          onClick={() => setSelectedFriend(friend)}
-                          className={`group cursor-pointer flex items-center justify-between p-3 rounded-2xl border transition-all ${
-                            isSelected
-                              ? "bg-surface-container-high border-primary/50 shadow-sm"
-                              : "bg-surface-container-low/60 hover:bg-surface-container-high border-outline-variant/30"
-                          }`}
+              {isLoading ? (
+                <div
+                  className="space-y-2"
+                  role="status"
+                  aria-label="Loading friends"
+                >
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="h-16 bg-surface-subtle border border-border rounded-xl animate-pulse motion-reduce:animate-none"
+                    />
+                  ))}
+                </div>
+              ) : friends.length === 0 ? (
+                <EmptyState
+                  title="No friends yet"
+                  description="Whenever you split an expense in AI Chat (e.g. 'Dinner 600, Alex owes 300'), friends appear here automatically."
+                  actionText="Split in AI Chat"
+                  actionHref={`/chat?prefill=${encodeURIComponent(
+                    "Dinner 600 split with "
+                  )}`}
+                />
+              ) : filteredFriends.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-border-strong p-6 text-center bg-surface-subtle/30 space-y-3">
+                  <p className="text-sm font-semibold text-foreground">
+                    No matching friends
+                  </p>
+                  <p className="text-xs text-foreground-muted">
+                    Try clearing your search or switching back to All.
+                  </p>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setBalanceFilter("all");
+                      }}
+                      className="inline-flex items-center justify-center rounded-xl border border-border bg-surface hover:bg-surface-subtle px-4 min-h-[40px] text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+                  {filteredFriends.map((friend) => {
+                    const owesYou = friend.balance > 0;
+                    const isSettled = friend.balance === 0;
+                    const isSelected = selectedFriend?.id === friend.id;
+
+                    return (
+                      <div
+                        key={friend.id}
+                        className={`flex items-center gap-1.5 rounded-xl border transition-colors ${
+                          isSelected
+                            ? "bg-surface-subtle border-accent/60 shadow-xs"
+                            : "bg-surface-subtle/40 hover:bg-surface-subtle border-border"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSelectFriend(friend.id)}
+                          aria-pressed={isSelected}
+                          className="flex-1 min-w-0 min-h-[56px] flex items-center justify-between gap-2.5 p-3 text-left rounded-xl cursor-pointer"
                         >
-                          <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-xl border border-outline-variant/40 bg-surface-container flex items-center justify-center font-jetbrains-mono text-xs font-bold text-primary">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="h-9 w-9 rounded-xl border border-border bg-surface flex items-center justify-center font-mono text-xs font-bold text-foreground shrink-0">
                               {friend.name.slice(0, 2).toUpperCase()}
                             </div>
-                            <div>
-                              <div className="font-semibold text-xs text-on-surface">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-sm text-foreground truncate">
                                 {friend.name}
                               </div>
-                              <div className="text-[10px] font-jetbrains-mono">
+                              <div className="text-xs font-mono">
                                 {isSettled ? (
-                                  <span className="text-on-surface-variant">Settled up</span>
+                                  <span className="text-foreground-muted">
+                                    Settled up
+                                  </span>
                                 ) : owesYou ? (
-                                  <span className="text-emerald-500 font-semibold">
-                                    Owes you +{formatCurrency(friend.balance, currency)}
+                                  <span className="text-positive font-semibold">
+                                    Owes you +
+                                    {formatCurrency(friend.balance, currency)}
                                   </span>
                                 ) : (
-                                  <span className="text-error font-semibold">
-                                    You owe −{formatCurrency(Math.abs(friend.balance), currency)}
+                                  <span className="text-negative font-semibold">
+                                    You owe −
+                                    {formatCurrency(
+                                      Math.abs(friend.balance),
+                                      currency
+                                    )}
                                   </span>
                                 )}
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2">
-                            {!isSettled && (
-                              <button
-                                type="button"
-                                className="h-7 px-2.5 rounded-xl border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-[11px] font-jetbrains-mono font-bold text-primary flex items-center gap-1 shadow-sm"
-                                onClick={(e) => handleOpenSettle(friend, e)}
-                              >
-                                <UserCheck className="h-3 w-3" />
-                                <span>Settle</span>
-                              </button>
-                            )}
-                            <ChevronRight className={`h-4 w-4 transition-transform ${isSelected ? "text-primary translate-x-0.5" : "text-on-surface-variant/50"}`} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                          <ChevronRight
+                            className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${
+                              isSelected
+                                ? "text-accent translate-x-0.5"
+                                : "text-foreground-muted"
+                            }`}
+                          />
+                        </button>
 
-              {/* Right Pane (7 cols): Selected Friend Detail Ledger */}
-              <div className="col-span-7 rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover min-h-[460px] flex flex-col">
-                {selectedFriend ? (
-                  <DesktopFriendDetailPane
-                    friend={selectedFriend}
-                    currency={currency}
-                    onSettle={() => handleOpenSettle(selectedFriend)}
-                    onShare={() => {
-                      setShareModalFriend(selectedFriend);
-                      setShareModalOpen(true);
-                    }}
-                  />
-                ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center p-8 space-y-3">
-                    <div className="h-14 w-14 rounded-3xl border border-outline-variant/40 bg-surface-container-low flex items-center justify-center text-on-surface-variant">
-                      <Users className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <h3 className="font-display text-base font-light text-on-surface">
-                        Select a Friend Account
-                      </h3>
-                      <p className="text-xs font-sans text-on-surface-variant max-w-xs mx-auto pt-1">
-                        Choose a friend from the left list to view their itemized transaction history, settle balances, or generate shareable statements.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-    {/* ── Mobile-Only Modal (for <640px) ── */}
-    {selectedFriend && !settleModalOpen && (
-      <div className="sm:hidden">
-        <FriendLedgerModal
-          friend={selectedFriend}
-          currency={currency}
-          onClose={() => setSelectedFriend(null)}
-          onSettle={() => handleOpenSettle(selectedFriend)}
-          onShare={(friend) => {
-            setShareModalFriend(friend);
-            setShareModalOpen(true);
-          }}
-        />
-      </div>
-    )}
-
-    {/* Settle Up Modal */}
-    {settleModalOpen && selectedFriend && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-        <div className="w-full max-w-md rounded-3xl border border-outline-variant/40 bg-surface-container p-6 shadow-2xl space-y-4">
-          <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                <HandCoins className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="font-display text-base font-light text-on-surface">
-                  Settle Balance with {selectedFriend.name}
-                </h3>
-                <p className="text-[11px] font-jetbrains-mono text-on-surface-variant">
-                  Record a payment settlement entry
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => setSettleModalOpen(false)}
-              className="text-on-surface-variant hover:text-on-surface p-1.5 rounded-full hover:bg-surface-container-high transition-colors"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Balance Overview Card */}
-          <div className="rounded-2xl bg-surface-container-low border border-outline-variant/40 p-3.5 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-jetbrains-mono uppercase tracking-wider text-on-surface-variant">
-                Current Outstanding Balance
-              </p>
-              <p
-                className={`text-lg font-bold font-jetbrains-mono mt-0.5 tabular-nums ${
-                  selectedFriend.balance > 0
-                    ? "text-emerald-500"
-                    : selectedFriend.balance < 0
-                    ? "text-error"
-                    : "text-on-surface"
-                }`}
-              >
-                {selectedFriend.balance > 0
-                  ? `+${formatCurrency(selectedFriend.balance, currency)} (Owes you)`
-                  : selectedFriend.balance < 0
-                  ? `−${formatCurrency(Math.abs(selectedFriend.balance), currency)} (You owe)`
-                  : "All settled"}
-              </p>
+                        {!isSettled && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenSettle(friend)}
+                            aria-label={`Settle balance with ${friend.name}`}
+                            className="mr-2 min-h-[36px] h-9 px-3 rounded-lg border border-border bg-surface hover:bg-surface-hover text-xs font-mono font-semibold text-foreground flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                          >
+                            <UserCheck className="h-3.5 w-3.5 text-accent" />
+                            <span>Settle</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            {selectedFriend.balance !== 0 && (
-              <button
-                type="button"
-                onClick={() => setSettleAmount(Math.abs(selectedFriend.balance).toString())}
-                className="text-[11px] font-jetbrains-mono font-bold text-primary hover:underline px-2.5 py-1 rounded-xl border border-primary/30 bg-primary/10"
-              >
-                Settle in Full
-              </button>
-            )}
-          </div>
-
-          <form onSubmit={handleConfirmSettle} className="space-y-3.5">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <label className="block text-[11px] font-jetbrains-mono uppercase text-on-surface-variant tracking-wider">
-                  Settlement Amount ({currency})
-                </label>
-                <span className="text-[10px] font-jetbrains-mono text-on-surface-variant">
-                  Enter partial or full amount
-                </span>
-              </div>
-              <div className="relative">
-                <input
-                  type="number"
-                  step="any"
-                  min="0.01"
-                  value={settleAmount}
-                  onChange={(e) => setSettleAmount(e.target.value)}
-                  placeholder="0.00"
-                  required
-                  autoFocus
-                  className="w-full h-10 rounded-2xl border border-outline-variant/40 bg-surface-container-low px-3.5 text-sm font-jetbrains-mono font-bold text-on-surface focus:border-primary focus:outline-none transition-colors"
+            {/* Right Pane (7 cols on lg): Selected Friend Detail */}
+            <div className="hidden lg:flex lg:col-span-7 rounded-2xl border border-border bg-surface p-6 card-shadow min-h-[460px] flex-col">
+              {selectedFriend ? (
+                <FriendLedgerDetail
+                  friend={selectedFriend}
+                  currency={currency}
+                  onSettle={() => handleOpenSettle(selectedFriend)}
+                  onShare={() => handleOpenShare(selectedFriend)}
                 />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-[11px] font-jetbrains-mono uppercase text-on-surface-variant tracking-wider">
-                Payment Memo Note
-              </label>
-              <input
-                value={settleNote}
-                onChange={(e) => setSettleNote(e.target.value)}
-                placeholder="e.g. Paid via UPI, Google Pay, Cash"
-                className="w-full h-10 rounded-2xl border border-outline-variant/40 bg-surface-container-low px-3.5 text-xs text-on-surface focus:border-primary focus:outline-none transition-colors"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <button
-                type="submit"
-                disabled={settleUpMutation.isPending}
-                className="flex-1 h-10 rounded-2xl bg-primary hover:bg-primary/90 text-xs font-jetbrains-mono font-bold uppercase tracking-wider text-on-primary flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-98 disabled:opacity-50"
-              >
-                {settleUpMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Check className="h-4 w-4" />
-                )}
-                <span>Record Settlement</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettleModalOpen(false)}
-                className="h-10 px-4 rounded-2xl border border-outline-variant/40 bg-surface-container-low text-xs font-jetbrains-mono uppercase tracking-wider text-on-surface-variant hover:text-on-surface transition-colors"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    )}
-
-    {/* Share Statement Modal */}
-    {shareModalFriend && (
-      <ShareStatementWrapper
-        friend={shareModalFriend}
-        currency={currency}
-        userName={userProfile?.displayName || user?.displayName || "Account Holder"}
-        open={shareModalOpen}
-        onClose={() => {
-          setShareModalOpen(false);
-          setShareModalFriend(null);
-        }}
-      />
-    )}
-  </>
-  );
-}
-
-/**
- * Sub-component: Desktop Friend Detail Pane (Embedded 2/3 Master-Detail view)
- */
-function DesktopFriendDetailPane({
-  friend,
-  currency,
-  onSettle,
-  onShare,
-}: {
-  friend: Friend;
-  currency: string;
-  onSettle: () => void;
-  onShare: () => void;
-}) {
-  const { data: ledger = [], isLoading } = useFriendLedger(friend.id);
-
-  return (
-    <div className="flex-1 flex flex-col space-y-4">
-      {/* Header with Friend details and Action buttons */}
-      <div className="flex items-center justify-between border-b border-outline-variant/40 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-2xl border border-outline-variant/40 bg-surface-container-low flex items-center justify-center font-jetbrains-mono text-sm font-bold text-primary shadow-sm">
-            {friend.name.slice(0, 2).toUpperCase()}
-          </div>
-          <div>
-            <h2 className="font-display text-lg font-light text-on-surface">
-              {friend.name}
-            </h2>
-            <p className="text-[11px] font-jetbrains-mono text-on-surface-variant">
-              Itemized split history & statement breakdown
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onShare}
-            className="h-9 px-3 rounded-2xl border border-outline-variant/40 bg-surface-container-low hover:bg-surface-container-high text-xs font-jetbrains-mono font-bold text-on-surface flex items-center gap-1.5 transition-colors shadow-sm"
-          >
-            <Share2 className="h-3.5 w-3.5 text-primary" />
-            <span>Statement Link</span>
-          </button>
-
-          {friend.balance !== 0 && (
-            <button
-              type="button"
-              onClick={onSettle}
-              className="h-9 px-4 rounded-2xl bg-primary hover:bg-primary/90 text-xs font-jetbrains-mono font-bold uppercase tracking-wider text-on-primary shadow-sm transition-all flex items-center gap-1.5"
-            >
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>Settle Up</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Balance Summary Card */}
-      <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-4 flex items-center justify-between">
-        <div>
-          <span className="text-on-surface-variant font-jetbrains-mono text-[11px] uppercase tracking-wider">
-            Current Net Balance
-          </span>
-          <p
-            className={`font-jetbrains-mono font-bold text-xl mt-0.5 ${
-              friend.balance > 0
-                ? "text-emerald-500"
-                : friend.balance < 0
-                ? "text-error"
-                : "text-on-surface"
-            }`}
-          >
-            {friend.balance > 0 ? "+" : friend.balance < 0 ? "−" : ""}
-            {formatCurrency(Math.abs(friend.balance), currency)}
-            <span className="text-xs font-normal text-on-surface-variant ml-2">
-              {friend.balance > 0 ? "(Owes you)" : friend.balance < 0 ? "(You owe)" : "(Settled)"}
-            </span>
-          </p>
-        </div>
-
-        <div className="text-right">
-          <span className="text-on-surface-variant font-jetbrains-mono text-[11px]">
-            {ledger.length} total entries
-          </span>
-        </div>
-      </div>
-
-      {/* Ledger History List */}
-      <div className="flex-1 space-y-2">
-        <div className="flex items-center justify-between text-xs font-jetbrains-mono text-on-surface-variant uppercase tracking-wider px-1 pt-1 border-b border-outline-variant/40 pb-2">
-          <span>Transaction</span>
-          <span>Amount</span>
-        </div>
-
-        <div className="max-h-[380px] overflow-y-auto space-y-1.5 pr-1 divide-y divide-outline-variant/20">
-          {isLoading ? (
-            <div className="space-y-2 py-4">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-12 bg-surface-container-low border border-outline-variant/40 rounded-2xl animate-pulse"
-                />
-              ))}
-            </div>
-          ) : ledger.length === 0 ? (
-            <div className="py-12 text-center text-xs text-on-surface-variant font-jetbrains-mono">
-              <History className="h-8 w-8 mx-auto mb-2 text-on-surface-variant/40" />
-              <p>No transactions recorded yet with {friend.name}.</p>
-            </div>
-          ) : (
-            ledger.map((entry) => {
-              const isSettle = entry.type === "settle";
-              const isBorrow =
-                entry.type === "borrow" || entry.direction === "i_owe_them";
-              const entryDate =
-                entry.date instanceof Date
-                  ? entry.date
-                  : new Date(entry.date as any);
-              const formattedDate = format(entryDate, "dd MMM yyyy, h:mm a");
-
-              return (
-                <div
-                  key={entry.id}
-                  className="flex items-center justify-between py-3 px-2 text-xs hover:bg-surface-container-low/70 transition-colors rounded-xl"
-                >
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 space-y-3">
+                  <div className="h-14 w-14 rounded-2xl border border-border bg-surface-subtle flex items-center justify-center text-foreground-muted">
+                    <Users className="h-6 w-6" />
+                  </div>
                   <div>
-                    <div className="flex items-center gap-2 font-semibold text-on-surface">
-                      {isSettle ? (
-                        <span className="font-jetbrains-mono text-primary text-[10px] uppercase border border-primary/30 bg-primary/10 px-2 py-0.5 rounded-full">
-                          Settlement
-                        </span>
-                      ) : isBorrow ? (
-                        <span className="font-jetbrains-mono text-error text-[10px] uppercase border border-error/30 bg-error/10 px-2 py-0.5 rounded-full">
-                          You Owe
-                        </span>
-                      ) : (
-                        <span className="font-jetbrains-mono text-emerald-500 text-[10px] uppercase border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                          Owes You
-                        </span>
-                      )}
-                      <span>{entry.note || "Transaction"}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[10px] font-jetbrains-mono text-on-surface-variant pt-1">
-                      <Calendar className="h-3 w-3" />
-                      <span>{formattedDate}</span>
-                    </div>
-                  </div>
-
-                  <div className="text-right font-jetbrains-mono font-bold text-sm">
-                    <span
-                      className={
-                        isSettle
-                          ? "text-primary"
-                          : isBorrow
-                          ? "text-error"
-                          : "text-emerald-500"
-                      }
-                    >
-                      {isSettle ? "" : isBorrow ? "−" : "+"}
-                      {formatCurrency(entry.amount, currency)}
-                    </span>
+                    <h3 className="font-display text-lg font-medium text-foreground">
+                      Select a Friend
+                    </h3>
+                    <p className="text-xs text-foreground-muted max-w-xs mx-auto pt-1">
+                      Pick a friend from the list to view shared expenses,
+                      record settlements, or share a summary link.
+                    </p>
                   </div>
                 </div>
-              );
-            })
-          )}
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Mobile / Tablet Detail Bottom Sheet (<lg) */}
+      <Sheet
+        open={mobileSheetOpen && Boolean(selectedFriend)}
+        onOpenChange={setMobileSheetOpen}
+      >
+        <SheetContent
+          side="bottom"
+          className="lg:hidden bg-surface border-border rounded-t-3xl p-5 max-h-[88dvh] flex flex-col"
+        >
+          <SheetTitle className="sr-only">
+            {selectedFriend?.name || "Friend"} shared expenses
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            View shared ledger entries, settle balances, or share a statement.
+          </SheetDescription>
+          {selectedFriend && (
+            <FriendLedgerDetail
+              friend={selectedFriend}
+              currency={currency}
+              inSheet
+              onSettle={() => handleOpenSettle(selectedFriend)}
+              onShare={() => handleOpenShare(selectedFriend)}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Accessible Settle Up Dialog */}
+      <SettleUpDialog
+        friend={settleFriend}
+        currency={currency}
+        open={settleModalOpen}
+        onOpenChange={(open) => {
+          setSettleModalOpen(open);
+          if (!open) setSettleFriendId(null);
+        }}
+      />
+
+      {/* Share Statement Dialog */}
+      {shareFriend && (
+        <ShareStatementWrapper
+          friend={shareFriend}
+          currency={currency}
+          userName={
+            userProfile?.displayName || user?.displayName || "Account Holder"
+          }
+          open={shareModalOpen}
+          onClose={() => {
+            setShareModalOpen(false);
+            setShareFriendId(null);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-/**
- * Sub-component: Share Statement Wrapper that queries ledger for friend
- */
 function ShareStatementWrapper({
   friend,
   currency,
@@ -662,164 +678,3 @@ function ShareStatementWrapper({
     />
   );
 }
-
-/**
- * Sub-component: Friend Ledger History Modal (Mobile modal view)
- */
-function FriendLedgerModal({
-  friend,
-  currency,
-  onClose,
-  onSettle,
-  onShare,
-}: {
-  friend: Friend;
-  currency: string;
-  onClose: () => void;
-  onSettle: () => void;
-  onShare: (friend: Friend, ledger: any[]) => void;
-}) {
-  const { data: ledger = [], isLoading } = useFriendLedger(friend.id);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-lg rounded-3xl border border-outline-variant/40 bg-surface-container p-5 sm:p-6 shadow-2xl space-y-3.5 max-h-[85vh] flex flex-col">
-        <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-2xl border border-outline-variant/40 bg-surface-container-low flex items-center justify-center font-jetbrains-mono text-xs font-bold text-primary">
-              {friend.name.slice(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <h3 className="font-display text-base font-light text-on-surface">
-                {friend.name}
-              </h3>
-              <p className="text-[11px] font-jetbrains-mono text-on-surface-variant">
-                Itemized split entries & settlements
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-on-surface-variant hover:text-on-surface p-1.5 rounded-full hover:bg-surface-container-high transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Current status bar with Settle and Share actions */}
-        <div className="flex items-center justify-between rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3 text-xs">
-          <div>
-            <span className="text-on-surface-variant font-jetbrains-mono text-[11px]">Current Balance: </span>
-            <span
-              className={`font-jetbrains-mono font-bold text-sm ${
-                friend.balance > 0
-                  ? "text-emerald-500"
-                  : friend.balance < 0
-                  ? "text-error"
-                  : "text-on-surface"
-              }`}
-            >
-              {friend.balance > 0 ? "+" : friend.balance < 0 ? "−" : ""}
-              {formatCurrency(Math.abs(friend.balance), currency)}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onShare(friend, ledger)}
-              className="h-7 px-2.5 rounded-full border border-outline-variant/40 bg-surface-container hover:bg-surface-container-high text-[11px] font-jetbrains-mono font-bold text-on-surface flex items-center gap-1 transition-colors"
-            >
-              <Share2 className="h-3 w-3" />
-              <span>Share</span>
-            </button>
-
-            {friend.balance !== 0 && (
-              <button
-                onClick={onSettle}
-                className="h-7 px-3 rounded-full bg-primary hover:bg-primary/90 text-xs font-jetbrains-mono font-bold uppercase tracking-wider text-on-primary shadow-sm transition-all"
-              >
-                Settle
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Ledger Entries List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-outline-variant/20 pr-1 mt-2">
-          {isLoading ? (
-            <div className="space-y-2 py-4">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-12 bg-surface-container-low border border-outline-variant/40 rounded-2xl animate-pulse"
-                />
-              ))}
-            </div>
-          ) : ledger.length === 0 ? (
-            <div className="py-8 text-center text-xs text-on-surface-variant font-jetbrains-mono">
-              <History className="h-7 w-7 mx-auto mb-2 text-on-surface-variant/40" />
-              <p>No historical entries found for {friend.name}.</p>
-            </div>
-          ) : (
-            ledger.map((entry) => {
-              const isSettle = entry.type === "settle";
-              const isBorrow =
-                entry.type === "borrow" || entry.direction === "i_owe_them";
-              const entryDate =
-                entry.date instanceof Date
-                  ? entry.date
-                  : new Date(entry.date as any);
-              const formattedDate = format(entryDate, "dd MMM yyyy, h:mm a");
-
-              return (
-                <div
-                  key={entry.id}
-                  className="flex items-center justify-between py-2.5 px-1 text-xs hover:bg-surface-container-low/60 transition-colors rounded-xl"
-                >
-                  <div>
-                    <div className="flex items-center gap-1.5 font-semibold text-on-surface">
-                      {isSettle ? (
-                        <span className="font-jetbrains-mono text-primary text-[10px] uppercase border border-primary/30 bg-primary/10 px-1.5 py-0.5 rounded-full">
-                          Settlement
-                        </span>
-                      ) : isBorrow ? (
-                        <span className="font-jetbrains-mono text-error text-[10px] uppercase border border-error/30 bg-error/10 px-1.5 py-0.5 rounded-full">
-                          You Owe
-                        </span>
-                      ) : (
-                        <span className="font-jetbrains-mono text-emerald-500 text-[10px] uppercase border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">
-                          Owes You
-                        </span>
-                      )}
-                      <span>— {entry.note || "Transaction"}</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-[10px] font-jetbrains-mono text-on-surface-variant pt-0.5">
-                      <Calendar className="h-3 w-3" />
-                      <span>{formattedDate}</span>
-                    </div>
-                  </div>
-
-                  <div className="text-right font-jetbrains-mono font-bold">
-                    <span
-                      className={
-                        isSettle
-                          ? "text-primary"
-                          : isBorrow
-                          ? "text-error"
-                          : "text-emerald-500"
-                      }
-                    >
-                      {isSettle ? "" : isBorrow ? "−" : "+"}
-                      {formatCurrency(entry.amount, currency)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-

@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTransactions } from "@/hooks/useTransactions";
-import { useCategories, useAddCategory, useDeleteCategory } from "@/hooks/useCategories";
+import { useCategories, useAddCategory } from "@/hooks/useCategories";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import {
   ResponsiveContainer,
@@ -15,10 +15,6 @@ import {
 import {
   PieChart as PieIcon,
   Plus,
-  Trash2,
-  Calendar,
-  ChevronRight,
-  Tag,
   Layers,
   X,
 } from "lucide-react";
@@ -30,9 +26,8 @@ import { toast } from "sonner";
 export function CategoriesView() {
   const { userProfile } = useAuth();
   const { data: transactions = [], isLoading: isTransLoading } = useTransactions();
-  const { data: categories = [], isLoading: isCatsLoading } = useCategories();
+  const { isLoading: isCatsLoading } = useCategories();
   const addCategoryMutation = useAddCategory();
-  const deleteCategoryMutation = useDeleteCategory();
 
   const [timeFilter, setTimeFilter] = useState<"thisMonth" | "lastMonth" | "all">("thisMonth");
   const [selectedCategoryName, setSelectedCategoryName] = useState<string | null>(null);
@@ -41,7 +36,6 @@ export function CategoriesView() {
   const currency = userProfile?.currency || "INR";
   const now = useMemo(() => new Date(), []);
 
-  // Filter transactions by time
   const filteredExpenses = useMemo(() => {
     return transactions.filter((t) => {
       if (t.type !== "expense") return false;
@@ -56,7 +50,6 @@ export function CategoriesView() {
     return filteredExpenses.reduce((sum, t) => sum + (t.userShare ?? t.amount), 0);
   }, [filteredExpenses]);
 
-  // Aggregate by Category
   const categoryStats = useMemo(() => {
     const map = new Map<string, { amount: number; count: number }>();
 
@@ -77,7 +70,6 @@ export function CategoriesView() {
       percentage: totalExpense > 0 ? Math.round((data.amount / totalExpense) * 100) : 0,
     }));
 
-    // Sort descending by spend amount
     return result.sort((a, b) => b.amount - a.amount);
   }, [filteredExpenses, totalExpense]);
 
@@ -93,19 +85,8 @@ export function CategoriesView() {
       await addCategoryMutation.mutateAsync(newCatName.trim());
       setNewCatName("");
       toast.success("Category created");
-    } catch (err) {
+    } catch {
       toast.error("Failed to create category");
-    }
-  };
-
-  const handleDeleteCategory = async (id: string, name: string) => {
-    if (confirm(`Delete category "${name}"? Existing transactions won't be deleted.`)) {
-      try {
-        await deleteCategoryMutation.mutateAsync(id);
-        toast.success("Category deleted");
-      } catch (err) {
-        toast.error("Failed to delete category");
-      }
     }
   };
 
@@ -113,10 +94,10 @@ export function CategoriesView() {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="rounded-lg border border-fiber-line bg-card-bg p-2.5 shadow-md text-xs font-mono">
-          <p className="font-semibold text-ink-text pb-1">{data.name}</p>
-          <p className="text-stamp-red">{formatCurrency(data.amount, currency)}</p>
-          <p className="text-muted-text">{data.percentage}% of total spend</p>
+        <div className="rounded-xl border border-border bg-surface p-3 card-shadow text-xs font-mono">
+          <p className="font-semibold text-foreground pb-1">{data.name}</p>
+          <p className="text-negative font-semibold">{formatCurrency(data.amount, currency)}</p>
+          <p className="text-foreground-muted">{data.percentage}% of total spend</p>
         </div>
       );
     }
@@ -126,76 +107,62 @@ export function CategoriesView() {
   const isLoading = isTransLoading || isCatsLoading;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fiber-line pb-4">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-mono uppercase text-muted-text hidden sm:inline">Timeframe:</span>
-          <div className="flex rounded-lg border border-fiber-line bg-paper-bg p-0.5 text-xs font-mono">
-            <button
-              type="button"
-              onClick={() => setTimeFilter("thisMonth")}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                timeFilter === "thisMonth"
-                  ? "bg-stamp-red text-[#FFFFFF] font-bold shadow-xs"
-                  : "text-muted-text hover:text-ink-text"
-              }`}
-            >
-              This Month
-            </button>
-            <button
-              type="button"
-              onClick={() => setTimeFilter("lastMonth")}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                timeFilter === "lastMonth"
-                  ? "bg-stamp-red text-[#FFFFFF] font-bold shadow-xs"
-                  : "text-muted-text hover:text-ink-text"
-              }`}
-            >
-              Last Month
-            </button>
-            <button
-              type="button"
-              onClick={() => setTimeFilter("all")}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                timeFilter === "all"
-                  ? "bg-stamp-red text-[#FFFFFF] font-bold shadow-xs"
-                  : "text-muted-text hover:text-ink-text"
-              }`}
-            >
-              All Time
-            </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-mono uppercase text-foreground-muted hidden sm:inline">
+            Timeframe
+          </span>
+          <div className="flex rounded-xl border border-border bg-surface-subtle p-1 text-xs font-mono">
+            {[
+              { id: "thisMonth", label: "This Month" },
+              { id: "lastMonth", label: "Last Month" },
+              { id: "all", label: "All Time" },
+            ].map((tf) => (
+              <button
+                key={tf.id}
+                type="button"
+                onClick={() => setTimeFilter(tf.id as "thisMonth" | "lastMonth" | "all")}
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                  timeFilter === tf.id
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                {tf.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Total Metric */}
-        <div className="font-mono text-xs text-muted-text">
+        <div className="font-mono text-xs text-foreground-muted">
           <span>Total Outflow: </span>
-          <span className="font-semibold text-ink-text text-sm">
+          <span className="font-bold text-foreground text-sm">
             {formatCurrency(totalExpense, currency)}
           </span>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
-          <div className="h-72 rounded-xl border border-fiber-line bg-card-bg/60" />
-          <div className="h-72 rounded-xl border border-fiber-line bg-card-bg/60" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 animate-pulse">
+          <div className="h-72 rounded-2xl border border-border bg-surface" />
+          <div className="h-72 rounded-2xl border border-border bg-surface" />
         </div>
       ) : categoryStats.length === 0 ? (
         <EmptyState
           title="No Category Expenses Recorded"
-          description="Log purchases in the AI Register to see your expenses organized and categorized automatically."
+          description="Log purchases in the AI Register to organize and analyze your expenses by category."
           actionText="Open AI Register"
           actionHref="/chat"
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Donut Chart & Category Distribution */}
-          <div className="lg:col-span-5 rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-4">
-            <h2 className="font-display text-base font-light text-ink-text flex items-center gap-2 border-b border-fiber-line pb-2.5">
-              <PieIcon className="h-4 w-4 text-stamp-red" />
-              Allocation Share
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Donut Chart */}
+          <div className="lg:col-span-5 rounded-2xl border border-border bg-surface p-5 card-shadow space-y-4">
+            <h2 className="text-sm sm:text-base font-semibold text-foreground flex items-center gap-2 border-b border-border pb-3">
+              <PieIcon className="h-4 w-4 text-accent" />
+              <span>Allocation Share</span>
             </h2>
 
             <div className="h-60 w-full relative flex items-center justify-center">
@@ -208,8 +175,8 @@ export function CategoriesView() {
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
+                    innerRadius={56}
+                    outerRadius={86}
                     paddingAngle={2}
                   >
                     {categoryStats.map((entry, index) => (
@@ -230,7 +197,6 @@ export function CategoriesView() {
               </ResponsiveContainer>
             </div>
 
-            {/* Top legend breakdown */}
             <div className="space-y-1.5 pt-1">
               {categoryStats.slice(0, 5).map((cat, idx) => (
                 <button
@@ -241,101 +207,104 @@ export function CategoriesView() {
                       selectedCategoryName === cat.name ? null : cat.name
                     )
                   }
-                  className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-mono transition-colors cursor-pointer ${
                     selectedCategoryName === cat.name
-                      ? "bg-stamp-red/10 border border-stamp-red/30"
-                      : "hover:bg-paper-bg"
+                      ? "bg-accent-soft border border-accent/30"
+                      : "hover:bg-surface-subtle border border-transparent"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="h-2.5 w-2.5 rounded-full"
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
                       style={{
                         backgroundColor: CATEGORICAL_PALETTE[idx % CATEGORICAL_PALETTE.length],
                       }}
                     />
-                    <span className="font-semibold text-ink-text">{cat.name}</span>
+                    <span className="font-semibold text-foreground truncate">{cat.name}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span>{formatCurrency(cat.amount, currency)}</span>
-                    <span className="text-muted-text text-[10px]">({cat.percentage}%)</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-foreground">{formatCurrency(cat.amount, currency)}</span>
+                    <span className="text-foreground-muted text-[10px]">({cat.percentage}%)</span>
                   </div>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Category Ruled List / Drilldown */}
-          <div className="lg:col-span-7 rounded-xl border border-fiber-line bg-card-bg p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
-              <h2 className="font-display text-base font-light text-ink-text flex items-center gap-2">
-                <Layers className="h-4 w-4 text-stamp-red" />
-                {selectedCategoryName ? `${selectedCategoryName} Entries` : "Category Breakdown"}
+          {/* Breakdown & Drilldown */}
+          <div className="lg:col-span-7 rounded-2xl border border-border bg-surface p-5 card-shadow space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 className="text-sm sm:text-base font-semibold text-foreground flex items-center gap-2">
+                <Layers className="h-4 w-4 text-accent" />
+                <span>
+                  {selectedCategoryName ? `${selectedCategoryName} Entries` : "Category Breakdown"}
+                </span>
               </h2>
               {selectedCategoryName && (
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryName(null)}
-                  className="flex items-center gap-1 text-[11px] font-mono text-stamp-red hover:underline"
+                  className="flex items-center gap-1 text-[11px] font-mono text-accent hover:underline cursor-pointer"
                 >
-                  <X className="h-3 w-3" /> Show All
+                  <X className="h-3.5 w-3.5" />
+                  <span>Show All</span>
                 </button>
               )}
             </div>
 
             {selectedCategoryName ? (
-              /* Drilldown list for selected category */
-              <div className="space-y-2 font-mono text-xs">
+              <div className="space-y-2 font-mono text-xs max-h-80 overflow-y-auto pr-1">
                 {selectedCategoryTransactions.map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex items-center justify-between p-2.5 rounded-lg border border-fiber-line/80 bg-paper-bg"
+                    className="flex items-center justify-between p-3 rounded-xl border border-border bg-surface-subtle/50"
                   >
-                    <div className="space-y-0.5">
-                      <p className="font-semibold text-ink-text">{tx.description}</p>
-                      <span className="text-[10px] text-muted-text">
+                    <div className="space-y-0.5 min-w-0 pr-3">
+                      <p className="font-sans font-medium text-foreground truncate">
+                        {tx.description}
+                      </p>
+                      <span className="text-[10px] text-foreground-muted">
                         {format(tx.date instanceof Date ? tx.date : new Date(tx.date as any), "yyyy-MM-dd")}
                       </span>
                     </div>
-                    <span className="font-semibold text-stamp-red">
-                      {formatCurrency(tx.userShare ?? tx.amount, currency)}
+                    <span className="font-semibold text-negative shrink-0">
+                      −{formatCurrency(tx.userShare ?? tx.amount, currency)}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              /* All categories ruled table */
               <div className="overflow-x-auto">
                 <table className="w-full text-left font-mono text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-fiber-line text-muted-text text-[10px] uppercase">
-                      <th className="pb-2 font-normal">Category</th>
-                      <th className="pb-2 font-normal text-center">Count</th>
-                      <th className="pb-2 font-normal text-right">Total Amount</th>
-                      <th className="pb-2 font-normal text-right">Share</th>
+                    <tr className="border-b border-border text-foreground-muted text-[10px] uppercase">
+                      <th className="pb-2.5 font-semibold">Category</th>
+                      <th className="pb-2.5 font-semibold text-center">Entries</th>
+                      <th className="pb-2.5 font-semibold text-right">Total</th>
+                      <th className="pb-2.5 font-semibold text-right">Share</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-fiber-line/60">
+                  <tbody className="divide-y divide-border">
                     {categoryStats.map((cat, idx) => (
                       <tr
                         key={cat.name}
                         onClick={() => setSelectedCategoryName(cat.name)}
-                        className="hover:bg-paper-bg/50 cursor-pointer transition-colors"
+                        className="desktop-row-hover cursor-pointer transition-colors"
                       >
-                        <td className="py-2.5 font-semibold text-ink-text flex items-center gap-2">
+                        <td className="py-3 font-sans font-medium text-foreground flex items-center gap-2">
                           <span
-                            className="h-2 w-2 rounded-full"
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
                             style={{
                               backgroundColor: CATEGORICAL_PALETTE[idx % CATEGORICAL_PALETTE.length],
                             }}
                           />
-                          {cat.name}
+                          <span>{cat.name}</span>
                         </td>
-                        <td className="py-2.5 text-center text-muted-text">{cat.count}</td>
-                        <td className="py-2.5 text-right font-semibold">
+                        <td className="py-3 text-center text-foreground-muted">{cat.count}</td>
+                        <td className="py-3 text-right font-semibold text-foreground">
                           {formatCurrency(cat.amount, currency)}
                         </td>
-                        <td className="py-2.5 text-right text-muted-text">{cat.percentage}%</td>
+                        <td className="py-3 text-right text-foreground-muted">{cat.percentage}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -343,21 +312,21 @@ export function CategoriesView() {
               </div>
             )}
 
-            {/* Custom Category Quick Add */}
-            <form onSubmit={handleAddCategory} className="pt-3 border-t border-fiber-line flex gap-2">
+            <form onSubmit={handleAddCategory} className="pt-3 border-t border-border flex gap-2">
               <input
                 type="text"
                 placeholder="New Category Name..."
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
-                className="flex-1 rounded-lg border border-fiber-line bg-paper-bg px-3 py-1.5 text-xs font-mono text-ink-text focus:outline-none focus:border-stamp-red"
+                className="flex-1 h-10 rounded-xl border border-border bg-surface-subtle/60 px-3 text-xs font-mono text-foreground focus:outline-none focus:border-border-strong"
               />
               <button
                 type="submit"
                 disabled={!newCatName.trim() || addCategoryMutation.isPending}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-stamp-red text-[#FFFFFF] font-mono text-xs font-bold disabled:opacity-50 transition-opacity shadow-xs"
+                className="inline-flex items-center gap-1 px-4 h-10 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 transition-opacity cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" /> Add
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add</span>
               </button>
             </form>
           </div>

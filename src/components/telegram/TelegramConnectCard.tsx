@@ -174,66 +174,66 @@ export function TelegramConnectCard() {
   };
 
   return (
-    <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-sm space-y-3">
-      <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
+    <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-4 text-foreground">
+      <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <Send className="h-4 w-4 text-stamp-red" />
-          <h2 className="font-display text-base font-light text-ink-text">
-            Telegram Bot Register
+          <Send className="h-4 w-4 text-accent" />
+          <h2 className="font-display text-lg font-medium text-foreground">
+            Telegram Sync
           </h2>
         </div>
 
         {status.isLinked && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-stamp-red px-2 py-0.5 border border-stamp-red/30 bg-stamp-red/5 rounded-[2px]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-positive px-2.5 py-0.5 border border-positive/30 bg-positive-soft rounded-full">
             <Check className="h-3 w-3" /> Connected
           </span>
         )}
       </div>
 
-      <p className="text-xs font-sans text-muted-text">
-        Log expenses, record friend splits, and check balances on the go via Telegram.
-        All entries sync instantly to your ledger.
+      <p className="text-xs text-foreground-muted leading-relaxed">
+        Add expenses, split bills with friends, and check your balance directly from Telegram. Everything syncs automatically.
       </p>
 
       {isLoading ? (
-        <div className="flex items-center gap-2 text-xs font-mono text-muted-text py-2">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-stamp-red" />
+        <div className="flex items-center gap-2 text-xs font-mono text-foreground-muted py-2">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
           <span>Checking connection status...</span>
         </div>
       ) : status.isLinked ? (
         /* Connected State */
         <div className="pt-1 space-y-3">
-          <div className="rounded-lg border border-fiber-line bg-paper-bg p-3.5 space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="rounded-xl border border-border bg-surface-subtle/60 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
               <div className="space-y-0.5">
-                <div className="text-xs font-mono font-bold text-ink-text flex items-center gap-1.5">
-                  <MessageSquare className="h-3.5 w-3.5 text-stamp-red" />
+                <div className="text-xs font-mono font-bold text-foreground flex items-center gap-1.5">
+                  <MessageSquare className="h-3.5 w-3.5 text-accent" />
                   <span>
                     {status.username ? `@${status.username}` : `Chat ID: ${status.chatId}`}
                   </span>
                 </div>
                 {status.firstName && (
-                  <p className="text-[11px] font-sans text-muted-text">
+                  <p className="text-xs text-foreground-muted">
                     Linked to {status.firstName}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center gap-1 text-[10px] font-mono text-thrive-green">
+              <div className="flex items-center gap-1 text-[11px] font-mono text-positive">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Active Sync</span>
               </div>
             </div>
 
-            <p className="text-[11px] font-sans text-muted-text pt-1 border-t border-fiber-line">
-              Send messages directly to the bot on Telegram to log entries or check balances.
+            <p className="text-xs text-foreground-muted pt-2 border-t border-border">
+              Send messages directly to the bot on Telegram to add transactions or check balances.
             </p>
           </div>
 
           <button
+            type="button"
             onClick={handleUnlink}
             disabled={isUnlinking}
-            className="h-8 px-3.5 rounded-lg border border-stamp-red/40 bg-paper-bg hover:bg-stamp-red/10 text-xs font-mono font-bold uppercase tracking-wider text-stamp-red transition-colors flex items-center gap-1.5 disabled:opacity-60"
+            className="h-10 px-4 rounded-xl border border-negative/40 bg-surface hover:bg-negative-soft text-xs font-semibold text-negative transition-colors flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
           >
             {isUnlinking ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -249,9 +249,10 @@ export function TelegramConnectCard() {
           {!linkCode ? (
             <div>
               <button
+                type="button"
                 onClick={handleGenerateLinkCode}
                 disabled={isGenerating}
-                className="h-8 px-4 rounded-lg border border-stamp-red bg-paper-bg hover:bg-stamp-red/10 text-xs font-mono font-bold uppercase tracking-wider text-stamp-red transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-60"
+                className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground transition-colors flex items-center gap-2 shadow-xs disabled:opacity-60 cursor-pointer"
               >
                 {isGenerating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -263,12 +264,12 @@ export function TelegramConnectCard() {
             </div>
           ) : (
             /* Active Linking Code State */
-            <div className="rounded-lg border border-stamp-red/40 bg-paper-bg p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-ink-text">
-                  Complete Connection in Telegram:
+            <div className="rounded-xl border border-accent/35 bg-surface-subtle/60 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">
+                  Finish connecting in Telegram:
                 </span>
-                <div className="flex items-center gap-1 text-[11px] font-mono text-stamp-red">
+                <div className="flex items-center gap-1 text-[11px] font-mono text-accent">
                   <Clock className="h-3.5 w-3.5" />
                   <span>Expires in {formatSeconds(timeLeft)}</span>
                 </div>
@@ -280,7 +281,7 @@ export function TelegramConnectCard() {
                     href={deepLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="h-8 px-3.5 rounded-lg border border-stamp-red bg-stamp-red text-white hover:bg-stamp-red/90 text-xs font-mono font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-xs"
+                    className="h-10 px-4 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shadow-xs"
                   >
                     <span>Open in Telegram</span>
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -288,29 +289,30 @@ export function TelegramConnectCard() {
                 )}
 
                 <button
+                  type="button"
                   onClick={copyCode}
-                  className="h-8 px-3 rounded-lg border border-fiber-line bg-card-bg hover:border-stamp-red text-xs font-mono text-ink-text transition-colors inline-flex items-center gap-1.5"
+                  className="h-10 px-3.5 rounded-xl border border-border bg-surface hover:border-accent text-xs font-mono text-foreground transition-colors inline-flex items-center gap-2 cursor-pointer"
                 >
                   <span className="font-semibold tracking-widest">{linkCode}</span>
                   {isCopied ? (
-                    <Check className="h-3.5 w-3.5 text-stamp-red" />
+                    <Check className="h-3.5 w-3.5 text-positive" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5 text-muted-text" />
+                    <Copy className="h-3.5 w-3.5 text-foreground-muted" />
                   )}
                 </button>
               </div>
 
-              <p className="text-[11px] font-sans text-muted-text">
-                Tap <b>Open in Telegram</b> to launch the bot with your linking code, or manually send{" "}
-                <code className="px-1 py-0.5 bg-card-bg border border-fiber-line rounded text-ink-text font-mono">
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Tap <strong className="text-foreground">Open in Telegram</strong> to connect automatically, or send{" "}
+                <code className="px-1.5 py-0.5 bg-surface border border-border rounded text-foreground font-mono">
                   /start {linkCode}
                 </code>{" "}
                 to the bot.
               </p>
 
-              <div className="flex items-center gap-2 pt-1 text-[10px] font-mono text-muted-text">
-                <Loader2 className="h-3 w-3 animate-spin text-stamp-red" />
-                <span>Waiting for confirmation in Telegram...</span>
+              <div className="flex items-center gap-2 pt-1 text-[11px] font-mono text-foreground-muted">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                <span>Waiting for Telegram confirmation...</span>
               </div>
             </div>
           )}

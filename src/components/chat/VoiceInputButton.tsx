@@ -16,18 +16,16 @@ export function VoiceInputButton({
   onToggle,
   disabled = false,
 }: VoiceInputButtonProps) {
-  // If browser doesn't support Web Speech API, gracefully degrade by rendering nothing
   if (!isSupported) {
     return null;
   }
 
   return (
     <div className="relative inline-flex items-center justify-center shrink-0">
-      {/* Subtle pulsing ring while listening (respects prefers-reduced-motion) */}
       {isListening && (
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-lg border-2 border-stamp-red bg-stamp-red/20 animate-mic-pulse motion-reduce:hidden pointer-events-none"
+          className="absolute inset-0 rounded-xl border-2 border-accent bg-accent-soft animate-mic-pulse motion-reduce:hidden pointer-events-none"
         />
       )}
 
@@ -36,17 +34,17 @@ export function VoiceInputButton({
         onClick={onToggle}
         disabled={disabled}
         aria-label={isListening ? "Stop voice input" : "Start voice input"}
-        title={isListening ? "Stop listening (Tap to finish)" : "Voice input (Speak to record)"}
-        className={`relative flex h-11 w-11 items-center justify-center rounded-lg border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-stamp-red/40 disabled:opacity-40 disabled:pointer-events-none ${
+        title={isListening ? "Stop listening" : "Voice input"}
+        className={`relative flex h-11 w-11 items-center justify-center rounded-xl border transition-colors transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:pointer-events-none cursor-pointer ${
           isListening
-            ? "border-stamp-red bg-stamp-red/10 text-stamp-red shadow-sm"
-            : "border-fiber-line bg-paper-bg text-stamp-red hover:border-stamp-red hover:bg-card-bg active:scale-95"
+            ? "border-accent bg-accent-soft text-accent shadow-xs"
+            : "border-border bg-surface-subtle/60 text-foreground-muted hover:text-foreground hover:bg-surface-subtle hover:border-border-strong active:scale-95"
         }`}
       >
         {isListening ? (
-          <MicOff className="h-4 w-4 text-stamp-red animate-pulse motion-reduce:animate-none" />
+          <MicOff className="h-4 w-4 text-accent animate-pulse motion-reduce:animate-none" />
         ) : (
-          <Mic className="h-4 w-4 text-stamp-red transition-transform hover:scale-105" />
+          <Mic className="h-4 w-4 transition-transform hover:scale-105 motion-reduce:hover:scale-100" />
         )}
       </button>
     </div>

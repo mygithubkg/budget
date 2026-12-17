@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   ArrowRight,
   Sparkles,
-  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -40,7 +39,6 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Forgot Password modal state
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [isSendingReset, setIsSendingReset] = useState(false);
@@ -66,11 +64,14 @@ function LoginForm() {
     try {
       await signInWithEmail(email, password);
       toast.success("Welcome back to your ledger");
-      // App layout / useEffect handles routing
     } catch (err: any) {
       console.error(err);
       let msg = "Failed to sign in. Please check your credentials.";
-      if (err.code === "auth/invalid-credential" || err.code === "auth/user-not-found" || err.code === "auth/wrong-password") {
+      if (
+        err.code === "auth/invalid-credential" ||
+        err.code === "auth/user-not-found" ||
+        err.code === "auth/wrong-password"
+      ) {
         msg = "Invalid email or password. Please try again.";
       }
       toast.error(msg);
@@ -131,8 +132,7 @@ function LoginForm() {
       await sendPasswordReset(resetEmail.trim());
       setResetSent(true);
       toast.success("Password reset instructions dispatched.");
-    } catch (err: any) {
-      // Non-revealing feedback for user privacy and security
+    } catch {
       setResetSent(true);
     } finally {
       setIsSendingReset(false);
@@ -140,148 +140,135 @@ function LoginForm() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex bg-surface text-on-surface selection:bg-primary/20">
-      {/* LEFT PANEL: Product Preview & Ledger Mockup (Hidden on mobile, 50% on lg) */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between border-r border-fiber-line bg-card-bg/60 p-8 xl:p-12 relative overflow-hidden">
-        {/* Subtle decorative background pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(#12201A_1px,transparent_1px)] [background-size:24px_24px] opacity-5 pointer-events-none" />
-
-        {/* Top Branding */}
-        <div className="relative space-y-3">
-          <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] font-display font-light text-base shadow-sm">
-              <BookOpen className="h-4.5 w-4.5" />
+    <div className="relative min-h-screen w-full flex bg-transparent text-foreground selection:bg-accent/20">
+      {/* LEFT PANEL: Editorial Ledger Preview */}
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between border-r border-border bg-surface-subtle/55 p-10 xl:p-14 relative overflow-hidden">
+        <div className="relative space-y-4">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+              <BookOpen className="h-4 w-4" strokeWidth={2} />
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-display text-xl font-light tracking-tight text-ink-text">
+            <div className="flex items-center gap-2">
+              <span className="font-display text-xl font-medium tracking-tight text-foreground">
                 FinChat
               </span>
-              <span className="text-[10px] font-mono uppercase text-muted-text px-1.5 py-0.2 border border-fiber-line rounded-[3px] bg-paper-bg">
-                Ledger
+              <span className="text-[10px] font-mono uppercase tracking-wider text-foreground-muted px-1.5 py-0.5 border border-border rounded-md bg-surface">
+                Finance
               </span>
             </div>
           </Link>
 
-          <h2 className="font-display text-3xl xl:text-4xl font-light tracking-tight text-ink-text leading-tight pt-4">
-            The Ruled Account Register, <br />
-            <span className="text-stamp-red italic font-serif">Reimagined for Speed.</span>
+          <h2 className="font-display text-3xl xl:text-4xl font-medium tracking-tight text-foreground leading-[1.15] pt-4">
+            Track spending &amp; split bills, <br />
+            <span className="text-accent italic">just by chatting.</span>
           </h2>
-          <p className="text-sm font-sans text-muted-text max-w-md leading-relaxed">
-            Record expenses, split shared costs with friends, and track daily running totals just by typing or talking.
+          <p className="text-sm text-foreground-muted max-w-md leading-relaxed">
+            Record expenses, share trip costs with friends, and check your balance in plain everyday language.
           </p>
         </div>
 
-        {/* Realistic Ledger Conversation Simulation Card */}
-        <div className="relative my-8 rounded-xl border border-fiber-line bg-paper-bg shadow-sm p-5 space-y-4 max-w-lg border-l-4 border-l-stamp-red">
-          {/* Top Simulated Register Header */}
-          <div className="flex items-center justify-between border-b border-fiber-line pb-2 text-[10px] font-mono text-muted-text uppercase">
-            <span>REGISTER FOLIO: 2026-A</span>
-            <span className="text-thrive-green font-semibold flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-thrive-green animate-pulse" />
-              LIVE REGISTER
+        {/* Simulated Folio Card */}
+        <div className="relative my-8 rounded-2xl border border-border bg-surface card-shadow p-5 space-y-4 max-w-lg border-l-4 border-l-accent">
+          <div className="flex items-center justify-between border-b border-border pb-2.5 text-[10px] font-mono text-foreground-muted uppercase tracking-wider">
+            <span>LIVE EXAMPLE</span>
+            <span className="text-positive font-semibold flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-positive" />
+              AUTO-SAVED
             </span>
           </div>
 
-          {/* User Speech Entry */}
           <div className="flex items-start gap-2.5">
-            <div className="h-6 w-6 rounded-full bg-card-bg border border-fiber-line flex items-center justify-center text-[10px] font-mono font-bold text-stamp-red shrink-0">
+            <div className="h-6 w-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
               YOU
             </div>
-            <div className="rounded-lg bg-card-bg border border-fiber-line px-3 py-2 text-xs font-sans text-ink-text shadow-xs">
-              &quot;Spent ₹1,800 on team dinner, Sam owes ₹600, Priya owes ₹600&quot;
+            <div className="rounded-xl bg-surface-subtle border border-border px-3 py-2 text-xs text-foreground">
+              &ldquo;Spent ₹1,800 on team dinner, Sam owes ₹600, Priya owes ₹600&rdquo;
             </div>
           </div>
 
-          {/* Assistant Parse & Multi-Expense Ledger Breakdown */}
           <div className="space-y-2 pt-1">
-            <div className="flex items-center gap-2 text-[10px] font-mono uppercase text-muted-text">
-              <Sparkles className="h-3 w-3 text-thrive-green" />
-              <span>PARSED & RECORDED (3 ENTRIES)</span>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-accent font-semibold">
+              <Sparkles className="h-3 w-3" />
+              <span>Parsed &amp; Posted (3 Entries)</span>
             </div>
 
-            <div className="space-y-1.5 text-xs font-mono">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-card-bg/80 border border-fiber-line">
-                <span className="text-ink-text">Food &amp; Dining (Your Share)</span>
-                <span className="font-semibold text-stamp-red">₹600.00</span>
+            <div className="divide-y divide-border rounded-xl border border-border bg-background/70 text-xs font-mono">
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-foreground">Food &amp; Dining (Your Share)</span>
+                <span className="font-semibold text-negative">−₹600.00</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-card-bg/80 border border-fiber-line">
-                <span className="text-ink-text">Sam &bull; Debt Tab</span>
-                <span className="font-semibold text-thrive-green">+₹600.00</span>
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-foreground">Sam · Debt Tab</span>
+                <span className="font-semibold text-positive">+₹600.00</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-card-bg/80 border border-fiber-line">
-                <span className="text-ink-text">Priya &bull; Debt Tab</span>
-                <span className="font-semibold text-thrive-green">+₹600.00</span>
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-foreground">Priya · Debt Tab</span>
+                <span className="font-semibold text-positive">+₹600.00</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-fiber-line pt-2 text-[11px] font-mono text-muted-text">
-              <span>Running Ledger Total:</span>
-              <span className="font-semibold text-ink-text">₹42,500.00</span>
+            <div className="flex items-center justify-between border-t border-border pt-2.5 text-[11px] font-mono text-foreground-muted">
+              <span>Running Ledger Total</span>
+              <span className="font-bold text-foreground">₹42,500.00</span>
             </div>
           </div>
         </div>
 
-        {/* Feature Pills Footer */}
-        <div className="relative grid grid-cols-3 gap-3 border-t border-fiber-line pt-6 text-[11px] font-mono text-muted-text">
+        <div className="relative grid grid-cols-3 gap-3 border-t border-border pt-5 text-[11px] font-mono text-foreground-muted">
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-stamp-red shrink-0" />
-            <span>AES-256 Encrypted</span>
+            <ShieldCheck className="h-3.5 w-3.5 text-positive shrink-0" />
+            <span>AES-256 BYOK</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Send className="h-3.5 w-3.5 text-stamp-red shrink-0" />
-            <span>Telegram Bot Sync</span>
+            <Send className="h-3.5 w-3.5 text-info shrink-0" />
+            <span>Telegram Sync</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Zap className="h-3.5 w-3.5 text-stamp-red shrink-0" />
-            <span>Offline Ready PWA</span>
+            <Zap className="h-3.5 w-3.5 text-accent shrink-0" />
+            <span>Offline PWA</span>
           </div>
         </div>
       </div>
 
-      {/* RIGHT PANEL: Auth Box */}
+      {/* RIGHT PANEL: Auth Form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 lg:p-12">
         <div className="w-full max-w-md space-y-6">
-          {/* Mobile Top Header */}
           <div className="text-center lg:text-left space-y-2">
-            <Link href="/" className="inline-flex items-center gap-2 group lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] font-display font-light text-base shadow-sm">
+            <Link href="/" className="inline-flex items-center gap-2 lg:hidden">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
                 <BookOpen className="h-4 w-4" />
               </div>
-              <span className="font-display text-xl font-light tracking-tight text-ink-text">
+              <span className="font-display text-xl font-medium tracking-tight text-foreground">
                 FinChat
               </span>
             </Link>
 
-            <h1 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-ink-text">
-              {activeTab === "signin" ? "Sign In to Ledger" : "Open New Register"}
+            <h1 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-foreground">
+              {activeTab === "signin" ? "Welcome back" : "Create your account"}
             </h1>
-            <p className="text-xs font-sans text-muted-text">
+            <p className="text-xs text-foreground-muted">
               {activeTab === "signin"
-                ? "Enter your credentials to access your financial records."
-                : "Create your personal account register in seconds."}
+                ? "Sign in to view your transactions and insights."
+                : "Get started with FinChat in seconds."}
             </p>
           </div>
 
-          {/* Auth Card */}
-          <div className="rounded-xl border border-fiber-line bg-card-bg p-6 sm:p-8 shadow-sm">
-            {/* Tab Selector */}
-            <div className="flex border-b border-fiber-line pb-4 mb-6">
+          <div className="rounded-2xl border border-border bg-surface p-6 sm:p-7 card-shadow">
+            {/* Segmented Tab Switcher */}
+            <div className="grid grid-cols-2 rounded-xl border border-border bg-surface-subtle p-1 mb-6">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab("signin");
                   setForgotPasswordOpen(false);
                 }}
-                className={`flex-1 text-center pb-2 text-sm font-medium transition-colors font-sans relative ${
+                className={`h-9 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   activeTab === "signin" && !forgotPasswordOpen
-                    ? "text-ink-text font-bold"
-                    : "text-muted-text hover:text-ink-text"
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-foreground-muted hover:text-foreground"
                 }`}
               >
                 Sign In
-                {activeTab === "signin" && !forgotPasswordOpen && (
-                  <div className="absolute bottom-[-17px] left-0 right-0 h-[2px] bg-stamp-red" />
-                )}
               </button>
               <button
                 type="button"
@@ -289,36 +276,32 @@ function LoginForm() {
                   setActiveTab("signup");
                   setForgotPasswordOpen(false);
                 }}
-                className={`flex-1 text-center pb-2 text-sm font-medium transition-colors font-sans relative ${
+                className={`h-9 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   activeTab === "signup" && !forgotPasswordOpen
-                    ? "text-ink-text font-bold"
-                    : "text-muted-text hover:text-ink-text"
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-foreground-muted hover:text-foreground"
                 }`}
               >
-                Open Register
-                {activeTab === "signup" && !forgotPasswordOpen && (
-                  <div className="absolute bottom-[-17px] left-0 right-0 h-[2px] bg-stamp-red" />
-                )}
+                Create Account
               </button>
             </div>
 
             {forgotPasswordOpen ? (
-              /* Forgot Password Form */
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <h3 className="font-display font-light text-sm text-ink-text">
+                  <h3 className="font-semibold text-sm text-foreground">
                     Reset Your Password
                   </h3>
-                  <p className="text-xs font-sans text-muted-text">
+                  <p className="text-xs text-foreground-muted">
                     Enter your email to receive password reset instructions.
                   </p>
                 </div>
 
                 {resetSent ? (
-                  <div className="rounded-lg border border-fiber-line bg-paper-bg p-4 space-y-3 text-center">
-                    <CheckCircle2 className="h-6 w-6 text-thrive-green mx-auto" />
-                    <p className="text-xs font-sans text-ink-text">
-                      If an account exists for <strong>{resetEmail}</strong>, we have dispatched a password reset link.
+                  <div className="rounded-xl border border-border bg-surface-subtle p-4 space-y-3 text-center">
+                    <CheckCircle2 className="h-6 w-6 text-positive mx-auto" />
+                    <p className="text-xs text-foreground">
+                      If an account exists for <strong>{resetEmail}</strong>, a password reset link has been sent.
                     </p>
                     <button
                       type="button"
@@ -327,58 +310,57 @@ function LoginForm() {
                         setResetSent(false);
                         setResetEmail("");
                       }}
-                      className="text-xs font-mono text-stamp-red hover:underline"
+                      className="text-xs font-mono text-accent hover:underline cursor-pointer"
                     >
                       Return to Sign In
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleForgotPassword} className="space-y-3">
+                  <form onSubmit={handleForgotPassword} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-mono uppercase text-muted-text">
+                      <label htmlFor="reset-email" className="text-[11px] font-mono uppercase text-foreground-muted">
                         Registered Email
                       </label>
                       <input
+                        id="reset-email"
                         type="email"
                         required
                         placeholder="you@example.com"
                         value={resetEmail}
                         onChange={(e) => setResetEmail(e.target.value)}
-                        className="w-full h-9 rounded-lg border border-fiber-line bg-paper-bg px-3 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none"
+                        className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-border-strong focus:outline-none"
                       />
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-2">
+                    <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setForgotPasswordOpen(false)}
-                        className="px-3 py-1.5 text-xs font-mono text-muted-text hover:text-ink-text"
+                        className="px-3.5 h-10 text-xs font-medium text-foreground-muted hover:text-foreground cursor-pointer"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={isSendingReset}
-                        className="px-4 py-2 rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-xs font-mono font-bold text-[#FFFFFF] transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                        className="px-4 h-10 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                       >
-                        {isSendingReset && <Loader2 className="h-3 w-3 animate-spin" />}
-                        Send Reset Link
+                        {isSendingReset && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>Send Reset Link</span>
                       </button>
                     </div>
                   </form>
                 )}
               </div>
             ) : (
-              /* Main Sign In / Sign Up Form */
               <div className="space-y-5">
-                {/* Google Sign In */}
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={isSubmitting}
-                  className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-fiber-line bg-paper-bg hover:bg-card-bg px-4 py-2.5 text-xs font-medium text-ink-text transition-colors disabled:opacity-50"
+                  className="w-full h-11 flex items-center justify-center gap-2.5 rounded-xl border border-border bg-surface-subtle/50 hover:bg-surface-subtle px-4 text-xs font-semibold text-foreground transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                       fill="#4285F4"
@@ -399,50 +381,52 @@ function LoginForm() {
                   <span>Continue with Google</span>
                 </button>
 
-                {/* Divider */}
                 <div className="relative flex items-center justify-center">
-                  <div className="w-full border-t border-fiber-line" />
-                  <span className="absolute bg-card-bg px-2 text-[10px] font-mono uppercase text-muted-text">
+                  <div className="w-full border-t border-border" />
+                  <span className="absolute bg-surface px-2.5 text-[10px] font-mono uppercase text-foreground-muted">
                     or with email
                   </span>
                 </div>
 
                 <form
                   onSubmit={activeTab === "signin" ? handleSignIn : handleSignUp}
-                  className="space-y-3.5"
+                  className="space-y-4"
                 >
                   {activeTab === "signup" && (
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-mono uppercase text-muted-text">
-                        Your Full Name
+                      <label htmlFor="auth-name" className="text-[11px] font-mono uppercase text-foreground-muted">
+                        Full Name
                       </label>
                       <input
+                        id="auth-name"
                         type="text"
                         placeholder="Alex Morgan"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
-                        className="w-full h-9 rounded-lg border border-fiber-line bg-paper-bg px-3 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none"
+                        className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-border-strong focus:outline-none"
                       />
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-mono uppercase text-muted-text">
+                    <label htmlFor="auth-email" className="text-[11px] font-mono uppercase text-foreground-muted">
                       Email Address
                     </label>
                     <input
+                      id="auth-email"
                       type="email"
                       required
+                      autoComplete="email"
                       placeholder="alex@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-fiber-line bg-paper-bg px-3 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none"
+                      className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-sm text-foreground focus:border-border-strong focus:outline-none"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-mono uppercase text-muted-text">
+                      <label htmlFor="auth-password" className="text-[11px] font-mono uppercase text-foreground-muted">
                         Password
                       </label>
                       {activeTab === "signin" && (
@@ -452,7 +436,7 @@ function LoginForm() {
                             setForgotPasswordOpen(true);
                             setResetEmail(email);
                           }}
-                          className="text-[11px] font-mono text-stamp-red hover:underline"
+                          className="text-[11px] font-mono text-accent hover:underline cursor-pointer"
                         >
                           Forgot password?
                         </button>
@@ -460,19 +444,22 @@ function LoginForm() {
                     </div>
                     <div className="relative">
                       <input
+                        id="auth-password"
                         type={showPassword ? "text" : "password"}
                         required
+                        autoComplete={activeTab === "signin" ? "current-password" : "new-password"}
                         placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full h-9 rounded-lg border border-fiber-line bg-paper-bg px-3 pr-10 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none"
+                        className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 pr-11 text-sm text-foreground focus:border-border-strong focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-text hover:text-ink-text"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground cursor-pointer"
                       >
-                        {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
                   </div>
@@ -480,15 +467,15 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full flex items-center justify-center gap-2 rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-xs font-mono font-bold text-[#FFFFFF] py-2.5 px-4 transition-colors disabled:opacity-50 mt-2"
+                    className="w-full h-11 flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground transition-all disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmitting ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-4 w-4" />
                     )}
                     <span>
-                      {activeTab === "signin" ? "Sign In to Ledger" : "Create My Ledger Account"}
+                      {activeTab === "signin" ? "Sign In to Ledger" : "Create Ledger Account"}
                     </span>
                   </button>
                 </form>
@@ -496,7 +483,7 @@ function LoginForm() {
             )}
           </div>
 
-          <p className="text-center text-[11px] font-sans text-muted-text">
+          <p className="text-center text-[11px] text-foreground-muted">
             By continuing, you agree to FinChat&apos;s privacy-first accounting terms.
           </p>
         </div>
@@ -509,10 +496,10 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-paper-bg">
-          <div className="flex items-center gap-2 text-xs font-mono text-muted-text">
-            <Loader2 className="h-4 w-4 animate-spin text-stamp-red" />
-            Loading login...
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <div className="flex items-center gap-2 text-xs font-mono text-foreground-muted">
+            <Loader2 className="h-4 w-4 animate-spin text-accent" />
+            <span>Loading sign-in...</span>
           </div>
         </div>
       }

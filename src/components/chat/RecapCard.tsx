@@ -28,58 +28,58 @@ interface RecapCardProps {
 }
 
 export function RecapCard({ content, recapData, currency = "INR" }: RecapCardProps) {
-  const periodLabel = recapData?.period === "monthly" ? "Monthly Recap" : "Weekly Recap";
+  const periodLabel = recapData?.period === "monthly" ? "Monthly Summary" : "Weekly Summary";
   const projection = recapData?.projection;
   const topPattern = recapData?.patterns?.[0];
   const topOpportunity = recapData?.opportunities?.[0];
   const stats = recapData?.stats;
 
   return (
-    <div className="w-full rounded-xl border border-fiber-line bg-card-bg p-4 sm:p-5 shadow-xs space-y-3.5 text-xs text-ink-text">
+    <div className="w-full rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow space-y-3.5 text-xs text-foreground">
       {/* Header Badge */}
-      <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
+      <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-stamp-red/10 text-stamp-red">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent">
             <Sparkles className="h-3.5 w-3.5" />
           </div>
-          <span className="font-display font-light text-sm tracking-tight text-ink-text">
+          <span className="font-semibold text-sm tracking-tight text-foreground">
             {periodLabel}
           </span>
         </div>
-        <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-[3px] border border-stamp-red/30 bg-stamp-red/5 text-stamp-red font-bold">
-          Proactive AI
+        <span className="text-xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-accent/25 bg-accent-soft text-accent font-semibold">
+          AI Summary
         </span>
       </div>
 
       {/* Summary Narrative */}
-      <div className="font-sans text-xs sm:text-sm text-ink-text leading-relaxed">
+      <div className="text-xs sm:text-sm text-foreground leading-relaxed">
         <p className="whitespace-pre-wrap">{content}</p>
       </div>
 
       {/* Projection Metric Pill */}
       {stats && projection && (
-        <div className="rounded-lg border border-fiber-line bg-paper-bg p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-center font-mono">
+        <div className="rounded-xl border border-border bg-surface-subtle/60 p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-center font-mono">
           <div className="space-y-0.5">
-            <span className="text-[10px] text-muted-text uppercase">Total Spend</span>
-            <p className="font-semibold text-ink-text text-xs sm:text-sm">
+            <span className="text-xs text-foreground-muted uppercase">Total Spent</span>
+            <p className="font-semibold text-foreground text-xs sm:text-sm tabular-nums">
               {formatCurrency(stats.totalExpense, currency)}
             </p>
           </div>
           <div className="space-y-0.5">
-            <span className="text-[10px] text-muted-text uppercase">Projected</span>
-            <p className="font-semibold text-stamp-red text-xs sm:text-sm">
+            <span className="text-xs text-foreground-muted uppercase">Forecast</span>
+            <p className="font-semibold text-accent text-xs sm:text-sm tabular-nums">
               {formatCurrency(projection.projectedTotal, currency)}
             </p>
           </div>
           <div className="col-span-2 sm:col-span-1 space-y-0.5">
-            <span className="text-[10px] text-muted-text uppercase">Baseline Delta</span>
+            <span className="text-xs text-foreground-muted uppercase">vs Average</span>
             <p
-              className={`font-bold text-xs sm:text-sm ${
+              className={`font-bold text-xs sm:text-sm tabular-nums ${
                 stats.projectedDiffPercentage > 15
-                  ? "text-stamp-red"
+                  ? "text-negative"
                   : stats.projectedDiffPercentage < -10
-                  ? "text-thrive-green"
-                  : "text-ink-text"
+                  ? "text-positive"
+                  : "text-foreground"
               }`}
             >
               {projection.comparedToAverage}
@@ -90,21 +90,21 @@ export function RecapCard({ content, recapData, currency = "INR" }: RecapCardPro
 
       {/* Spotlight Observation */}
       {(topPattern || topOpportunity) && (
-        <div className="space-y-1.5 pt-0.5">
+        <div className="space-y-2 pt-0.5">
           {topPattern && (
-            <div className="flex items-start gap-2 text-xs text-muted-text bg-card-bg border border-fiber-line/80 rounded-lg p-2.5">
-              <TrendingUp className="h-4 w-4 text-thrive-green shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 text-xs text-foreground-muted bg-surface-subtle/50 border border-border rounded-xl p-3">
+              <TrendingUp className="h-4 w-4 text-positive shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-ink-text">{topPattern.title}: </span>
+                <span className="font-semibold text-foreground">{topPattern.title}: </span>
                 <span>{topPattern.narrative}</span>
               </div>
             </div>
           )}
           {topOpportunity && (
-            <div className="flex items-start gap-2 text-xs text-muted-text bg-card-bg border border-fiber-line/80 rounded-lg p-2.5">
-              <Lightbulb className="h-4 w-4 text-thrive-green shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 text-xs text-foreground-muted bg-surface-subtle/50 border border-border rounded-xl p-3">
+              <Lightbulb className="h-4 w-4 text-accent shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-ink-text">{topOpportunity.title}: </span>
+                <span className="font-semibold text-foreground">{topOpportunity.title}: </span>
                 <span>{topOpportunity.narrative}</span>
               </div>
             </div>
@@ -112,13 +112,12 @@ export function RecapCard({ content, recapData, currency = "INR" }: RecapCardPro
         </div>
       )}
 
-      {/* Call to action link */}
       <div className="pt-1 flex justify-end">
         <Link
           href="/analysis"
-          className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-stamp-red hover:underline hover:opacity-85 transition-opacity"
+          className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-accent hover:underline transition-opacity"
         >
-          <span>View Full Visual Analysis</span>
+          <span>View Full Analytics</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>

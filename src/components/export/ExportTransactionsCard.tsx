@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { format, startOfMonth } from "date-fns";
+import { format, startOfMonth, subDays, subMonths, endOfMonth } from "date-fns";
 import {
   Download,
   FileText,
@@ -83,7 +83,7 @@ export function ExportTransactionsCard() {
       if (isFromAfterTo) {
         toast.error("'From' date cannot be after 'To' date.");
       } else if (isFutureTo || isFutureFrom) {
-        toast.error("Future dates are not permitted in ledger exports.");
+        toast.error("Future dates cannot be exported.");
       }
       return;
     }
@@ -135,34 +135,77 @@ export function ExportTransactionsCard() {
     }
   };
 
+  const applyDatePreset = (preset: "thisMonth" | "lastMonth" | "90d" | "all") => {
+    const now = new Date();
+    if (preset === "thisMonth") {
+      const startStr = format(startOfMonth(now), "yyyy-MM-dd");
+      setFromDate(startStr < minSelectableDate ? minSelectableDate : startStr);
+      setToDate(todayStr);
+    } else if (preset === "lastMonth") {
+      const prev = subMonths(now, 1);
+      const startStr = format(startOfMonth(prev), "yyyy-MM-dd");
+      const endStr = format(endOfMonth(prev), "yyyy-MM-dd");
+      setFromDate(startStr < minSelectableDate ? minSelectableDate : startStr);
+      setToDate(endStr > todayStr ? todayStr : endStr);
+    } else if (preset === "90d") {
+      const startStr = format(subDays(now, 89), "yyyy-MM-dd");
+      setFromDate(startStr < minSelectableDate ? minSelectableDate : startStr);
+      setToDate(todayStr);
+    } else {
+      setFromDate(minSelectableDate);
+      setToDate(todayStr);
+    }
+  };
+
   return (
-    <div className="rounded-xl border border-fiber-line bg-card-bg p-5 shadow-sm space-y-4">
+    <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-fiber-line pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <Download className="h-4 w-4 text-stamp-red" />
-          <h2 className="font-display text-base font-light text-ink-text">
-            Export Ledger Register
+          <Download className="h-4 w-4 text-accent" />
+          <h2 className="font-display text-lg font-medium text-foreground">
+            Download Transactions
           </h2>
         </div>
-        <span className="text-[10px] font-mono uppercase text-muted-text px-1.5 py-0.5 border border-fiber-line rounded-[2px] bg-paper-bg">
-          Client-Side In-Memory
+        <span className="text-[11px] font-mono text-foreground-muted px-2.5 py-1 border border-border rounded-full bg-surface-subtle">
+          Created privately on your device
         </span>
       </div>
 
-      <p className="text-xs font-sans text-muted-text">
-        Generate custom date-range statements in CSV, Excel (.xlsx), or landscape tabular PDF. All files are created locally in your browser with running passbook balances.
+      <p className="text-xs text-foreground-muted leading-relaxed">
+        Export any date range as a CSV spreadsheet, Excel (.xlsx) workbook, or printable PDF statement with your running balance included.
       </p>
 
+      {/* Quick Date Range Presets */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-mono text-foreground-muted mr-1">Quick range:</span>
+        {[
+          { id: "thisMonth" as const, label: "This Month" },
+          { id: "lastMonth" as const, label: "Last Month" },
+          { id: "90d" as const, label: "90 Days" },
+          { id: "all" as const, label: "All Time" },
+        ].map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            disabled={isExporting}
+            onClick={() => applyDatePreset(p.id)}
+            className="px-3 py-1.5 rounded-lg border border-border bg-surface-subtle/60 hover:bg-surface-subtle hover:border-accent/40 text-xs font-mono text-foreground transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
       {/* Date Pickers */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* From Date */}
         <div className="space-y-1">
-          <label className="text-xs font-mono font-semibold text-ink-text flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-muted-text" />
+          <label className="text-xs font-mono font-semibold text-foreground flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 text-foreground-muted" />
             <span>From Date</span>
             {isLoadingEarliest && (
-              <Loader2 className="h-3 w-3 animate-spin text-stamp-red" />
+              <Loader2 className="h-3 w-3 animate-spin text-accent" />
             )}
           </label>
           <input
@@ -172,17 +215,17 @@ export function ExportTransactionsCard() {
             max={todayStr}
             onChange={(e) => setFromDate(e.target.value)}
             disabled={isExporting}
-            className="w-full h-9 rounded-lg border border-fiber-line bg-paper-bg px-3 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none transition-colors"
+            className="w-full h-10 rounded-xl border border-border bg-surface-subtle/60 px-3 text-xs font-mono text-foreground focus:border-accent focus:outline-none transition-colors"
           />
-          <span className="text-[10px] font-mono text-muted-text block">
-            Earliest record: {minSelectableDate}
+          <span className="text-[10px] font-mono text-foreground-muted block">
+            Earliest transaction: {minSelectableDate}
           </span>
         </div>
 
         {/* To Date */}
         <div className="space-y-1">
-          <label className="text-xs font-mono font-semibold text-ink-text flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-muted-text" />
+          <label className="text-xs font-mono font-semibold text-foreground flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 text-foreground-muted" />
             <span>To Date</span>
           </label>
           <input
@@ -192,59 +235,57 @@ export function ExportTransactionsCard() {
             max={todayStr}
             onChange={(e) => setToDate(e.target.value)}
             disabled={isExporting}
-            className="w-full h-9 rounded-lg border border-fiber-line bg-paper-bg px-3 text-xs font-mono text-ink-text focus:border-stamp-red focus:outline-none transition-colors"
+            className="w-full h-10 rounded-xl border border-border bg-surface-subtle/60 px-3 text-xs font-mono text-foreground focus:border-accent focus:outline-none transition-colors"
           />
-          <span className="text-[10px] font-mono text-muted-text block">
-            Latest permitted: Today ({todayStr})
+          <span className="text-[10px] font-mono text-foreground-muted block">
+            Up to today ({todayStr})
           </span>
         </div>
       </div>
 
       {/* Range Validation Warnings */}
       {isFromAfterTo && (
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-stamp-red/10 border border-stamp-red/30 text-stamp-red text-xs font-mono">
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-negative-soft border border-negative/30 text-negative text-xs font-mono">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>Invalid date range: &quot;From&quot; date cannot be later than &quot;To&quot; date.</span>
         </div>
       )}
 
       {isFutureTo && (
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-stamp-red/10 border border-stamp-red/30 text-stamp-red text-xs font-mono">
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-negative-soft border border-negative/30 text-negative text-xs font-mono">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>Future dates cannot be included in register exports.</span>
+          <span>Future dates cannot be included in exports.</span>
         </div>
       )}
 
-      {/* Format Selector */}
-      <div className="space-y-1.5 pt-1">
-        <label className="text-xs font-mono font-semibold text-ink-text">
-          Statement Format
+      {/* Format Selector (3D Cards) */}
+      <div className="space-y-2 pt-1">
+        <label className="text-xs font-mono font-semibold text-foreground block">
+          File Format
         </label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* CSV */}
           <button
             type="button"
             onClick={() => setFormatType("csv")}
             disabled={isExporting}
-            className={`flex flex-col items-start p-3 rounded-lg border text-left transition-all ${
-              formatType === "csv"
-                ? "border-stamp-red bg-paper-bg ring-1 ring-stamp-red/30 shadow-xs"
-                : "border-fiber-line bg-paper-bg/60 hover:bg-paper-bg hover:border-stamp-red/50"
+            className={`tab-card-3d flex flex-col items-start p-3.5 text-left cursor-pointer ${
+              formatType === "csv" ? "tab-card-3d-active" : ""
             }`}
           >
-            <div className="flex items-center justify-between w-full mb-1">
-              <div className="flex items-center gap-1.5">
-                <FileText className="h-4 w-4 text-stamp-red" />
-                <span className="font-display font-light text-xs text-ink-text">
+            <div className="flex items-center justify-between w-full mb-1.5">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-accent" />
+                <span className="font-semibold text-xs text-foreground">
                   CSV (.csv)
                 </span>
               </div>
               {formatType === "csv" && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-stamp-red" />
+                <CheckCircle2 className="h-4 w-4 text-accent" />
               )}
             </div>
-            <p className="text-[10px] font-sans text-muted-text">
-              Plain tabular text with UTF-8 BOM, ideal for spreadsheet reimport.
+            <p className="text-[11px] text-foreground-muted leading-snug">
+              Universal table format for Google Sheets, Numbers, or backups.
             </p>
           </button>
 
@@ -253,25 +294,23 @@ export function ExportTransactionsCard() {
             type="button"
             onClick={() => setFormatType("xlsx")}
             disabled={isExporting}
-            className={`flex flex-col items-start p-3 rounded-lg border text-left transition-all ${
-              formatType === "xlsx"
-                ? "border-stamp-red bg-paper-bg ring-1 ring-stamp-red/30 shadow-xs"
-                : "border-fiber-line bg-paper-bg/60 hover:bg-paper-bg hover:border-stamp-red/50"
+            className={`tab-card-3d flex flex-col items-start p-3.5 text-left cursor-pointer ${
+              formatType === "xlsx" ? "tab-card-3d-active" : ""
             }`}
           >
-            <div className="flex items-center justify-between w-full mb-1">
-              <div className="flex items-center gap-1.5">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-display font-light text-xs text-ink-text">
+            <div className="flex items-center justify-between w-full mb-1.5">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="h-4 w-4 text-positive" />
+                <span className="font-semibold text-xs text-foreground">
                   Excel (.xlsx)
                 </span>
               </div>
               {formatType === "xlsx" && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-stamp-red" />
+                <CheckCircle2 className="h-4 w-4 text-accent" />
               )}
             </div>
-            <p className="text-[10px] font-sans text-muted-text">
-              Native Microsoft Excel workbook with optimized column widths.
+            <p className="text-[11px] text-foreground-muted leading-snug">
+              Formatted Microsoft Excel workbook ready to edit and filter.
             </p>
           </button>
 
@@ -280,52 +319,50 @@ export function ExportTransactionsCard() {
             type="button"
             onClick={() => setFormatType("pdf")}
             disabled={isExporting}
-            className={`flex flex-col items-start p-3 rounded-lg border text-left transition-all ${
-              formatType === "pdf"
-                ? "border-stamp-red bg-paper-bg ring-1 ring-stamp-red/30 shadow-xs"
-                : "border-fiber-line bg-paper-bg/60 hover:bg-paper-bg hover:border-stamp-red/50"
+            className={`tab-card-3d flex flex-col items-start p-3.5 text-left cursor-pointer ${
+              formatType === "pdf" ? "tab-card-3d-active" : ""
             }`}
           >
-            <div className="flex items-center justify-between w-full mb-1">
-              <div className="flex items-center gap-1.5">
-                <FileType className="h-4 w-4 text-stamp-red" />
-                <span className="font-display font-light text-xs text-ink-text">
+            <div className="flex items-center justify-between w-full mb-1.5">
+              <div className="flex items-center gap-2">
+                <FileType className="h-4 w-4 text-negative" />
+                <span className="font-semibold text-xs text-foreground">
                   PDF Statement
                 </span>
               </div>
               {formatType === "pdf" && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-stamp-red" />
+                <CheckCircle2 className="h-4 w-4 text-accent" />
               )}
             </div>
-            <p className="text-[10px] font-sans text-muted-text">
-              Landscape ruled register statement with summary banner & autotable.
+            <p className="text-[11px] text-foreground-muted leading-snug">
+              Clean printable report with totals summary and running balance.
             </p>
           </button>
         </div>
       </div>
 
       {/* Export Action Button */}
-      <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-fiber-line">
-        <div className="flex items-center gap-1.5 text-[10px] font-mono text-muted-text">
+      <div className="pt-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-border">
+        <div className="flex items-center gap-1.5 text-[11px] font-mono text-foreground-muted">
           <HelpCircle className="h-3.5 w-3.5 shrink-0" />
-          <span>Calculates opening & running passbook balance strictly before start date.</span>
+          <span>Includes opening and running balance before your start date.</span>
         </div>
 
         <button
           type="button"
           onClick={handleExport}
           disabled={isRangeInvalid || isExporting}
-          className="w-full sm:w-auto h-9 px-5 rounded-lg border border-stamp-red/60 bg-stamp-red hover:bg-stamp-red/90 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-mono font-bold tracking-wider uppercase transition-all shadow-xs flex items-center justify-center gap-2"
+          className="w-full sm:w-auto h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
         >
           {isExporting ? (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>Generating Statement...</span>
+              <span>Preparing File...</span>
             </>
           ) : (
             <>
               <Download className="h-3.5 w-3.5" />
-              <span>Export {formatType.toUpperCase()}</span>
+              <span>Download {formatType.toUpperCase()}</span>
             </>
           )}
         </button>

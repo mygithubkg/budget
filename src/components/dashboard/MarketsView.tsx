@@ -4,8 +4,6 @@ import React, { useMemo } from "react";
 import { useMarkets } from "@/hooks/useMarkets";
 import { MarketQuote, MarketNewsArticle } from "@/types/markets";
 import {
-  TrendingUp,
-  TrendingDown,
   ArrowUpRight,
   ArrowDownRight,
   RefreshCw,
@@ -20,9 +18,6 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 
-/**
- * Format index / commodity numbers with appropriate currency symbols and decimals
- */
 function formatMarketValue(val: number, currency: string = "USD"): string {
   if (typeof val !== "number" || isNaN(val)) return "—";
 
@@ -43,9 +38,6 @@ function formatMarketValue(val: number, currency: string = "USD"): string {
   }).format(val);
 }
 
-/**
- * Format change values (e.g. +125.40 (+0.52%))
- */
 function formatChange(change: number, changePercent: number, currency: string = "USD") {
   const isPositive = change >= 0;
   const sign = isPositive ? "+" : "−";
@@ -64,27 +56,16 @@ function formatChange(change: number, changePercent: number, currency: string = 
   };
 }
 
-/**
- * Compute whether Indian (NSE/BSE) and US (NASDAQ) markets are currently open
- */
 function getMarketSessions() {
   const now = new Date();
-  const utcDay = now.getUTCDay(); // 0 is Sunday, 6 is Saturday
+  const utcDay = now.getUTCDay();
   const isWeekend = utcDay === 0 || utcDay === 6;
 
-  // Indian Market: IST = UTC + 5:30. Market hours: 09:15 to 15:30 IST
-  // In UTC: 03:45 UTC to 10:00 UTC
   const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60;
   const isIndiaOpen = !isWeekend && utcHours >= 3.75 && utcHours <= 10.0;
-
-  // US Market: EST = UTC - 5 (or UTC - 4 EDT). Market hours: 09:30 to 16:00 EST
-  // In UTC (approx EDT): 13:30 UTC to 20:00 UTC
   const isUsOpen = !isWeekend && utcHours >= 13.5 && utcHours <= 20.0;
 
-  return {
-    isIndiaOpen,
-    isUsOpen,
-  };
+  return { isIndiaOpen, isUsOpen };
 }
 
 interface QuoteCardProps {
@@ -97,28 +78,27 @@ function QuoteCard({ quote, icon }: QuoteCardProps) {
   const currencySymbol = quote.currency === "INR" ? "₹" : "$";
 
   return (
-    <div className="relative rounded-2xl border border-fiber-line bg-card-bg p-4 sm:p-5 shadow-card dark:shadow-none dark:border-white/[0.06] transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 overflow-hidden">
-      {/* Accent left indicator rule */}
+    <div className="relative rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow desktop-card-hover overflow-hidden">
       <div
         className="absolute left-0 top-0 bottom-0 w-[3px]"
         style={{
-          backgroundColor: isPositive ? "var(--thrive-green)" : "var(--stamp-red)",
+          backgroundColor: isPositive ? "var(--positive)" : "var(--negative)",
         }}
       />
 
       <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {icon}
-          <div>
-            <h3 className="font-display text-sm sm:text-base font-light text-ink-text leading-tight">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground leading-tight truncate">
               {quote.name}
             </h3>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="font-mono text-[10px] text-muted-text uppercase px-1.5 py-0.5 rounded border border-fiber-line bg-paper-bg">
+            <div className="flex items-center gap-1.5 mt-1">
+              <span className="font-mono text-[10px] text-foreground-muted uppercase px-1.5 py-0.5 rounded border border-border bg-surface-subtle">
                 {quote.symbol}
               </span>
               {quote.unit && (
-                <span className="font-mono text-[10px] text-muted-text">
+                <span className="font-mono text-[10px] text-foreground-muted">
                   {quote.unit}
                 </span>
               )}
@@ -126,12 +106,11 @@ function QuoteCard({ quote, icon }: QuoteCardProps) {
           </div>
         </div>
 
-        {/* Up/Down Directional Badge */}
         <div
-          className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono font-bold border ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono font-semibold border shrink-0 ${
             isPositive
-              ? "text-thrive-green bg-thrive-green/10 border-thrive-green/20"
-              : "text-stamp-red bg-stamp-red/10 border-stamp-red/20"
+              ? "text-positive bg-positive-soft border-positive/25"
+              : "text-negative bg-negative-soft border-negative/25"
           }`}
         >
           {isPositive ? (
@@ -146,15 +125,14 @@ function QuoteCard({ quote, icon }: QuoteCardProps) {
         </div>
       </div>
 
-      {/* Main Quote Price */}
       <div className="mt-3 flex items-baseline justify-between gap-2">
-        <span className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-ink-text">
+        <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
           {formatMarketValue(quote.value, quote.currency)}
         </span>
 
         <span
-          className={`font-mono text-xs font-semibold ${
-            isPositive ? "text-thrive-green" : "text-stamp-red"
+          className={`font-mono text-xs font-semibold tabular-nums ${
+            isPositive ? "text-positive" : "text-negative"
           }`}
         >
           {sign}
@@ -163,9 +141,8 @@ function QuoteCard({ quote, icon }: QuoteCardProps) {
         </span>
       </div>
 
-      {/* Micro stats: Day Range (Low - High) */}
       {(quote.high !== undefined || quote.low !== undefined) && (
-        <div className="mt-3 pt-2.5 border-t border-fiber-line/60 flex items-center justify-between text-[11px] font-mono text-muted-text">
+        <div className="mt-3 pt-2.5 border-t border-border flex items-center justify-between text-[11px] font-mono text-foreground-muted tabular-nums">
           <span>
             L: {quote.low !== undefined ? formatMarketValue(quote.low, quote.currency) : "—"}
           </span>
@@ -192,32 +169,32 @@ function NewsCard({ article }: { article: MarketNewsArticle }) {
       href={article.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative flex flex-col justify-between rounded-2xl border border-fiber-line bg-card-bg p-4 sm:p-5 shadow-card dark:shadow-none dark:border-white/[0.06] transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-stamp-red/30"
+      className="group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow desktop-card-hover"
     >
       <div>
         <div className="flex items-center justify-between gap-2 mb-2.5">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-stamp-red bg-stamp-red/10 border border-stamp-red/20 px-2 py-0.5 rounded">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent bg-accent-soft border border-accent/25 px-2 py-0.5 rounded-md">
             {article.source}
           </span>
-          <div className="flex items-center gap-1 text-[11px] font-mono text-muted-text">
+          <div className="flex items-center gap-1 text-[11px] font-mono text-foreground-muted">
             <Clock className="h-3 w-3" />
             <span>{timeAgo}</span>
           </div>
         </div>
 
-        <h4 className="font-display text-sm sm:text-base font-light text-ink-text group-hover:text-stamp-red transition-colors leading-snug line-clamp-2">
+        <h4 className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors leading-snug line-clamp-2">
           {article.headline}
         </h4>
 
         {article.snippet && (
-          <p className="mt-2 text-xs font-sans text-muted-text line-clamp-3 leading-relaxed">
+          <p className="mt-2 text-xs text-foreground-muted line-clamp-3 leading-relaxed">
             {article.snippet}
           </p>
         )}
       </div>
 
-      <div className="mt-4 pt-2.5 border-t border-fiber-line/60 flex items-center justify-between text-xs font-mono font-medium text-muted-text group-hover:text-stamp-red transition-colors">
-        <span>Read full coverage</span>
+      <div className="mt-4 pt-2.5 border-t border-border flex items-center justify-between text-xs font-mono font-medium text-foreground-muted group-hover:text-foreground transition-colors">
+        <span>Read coverage</span>
         <ExternalLink className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
     </a>
@@ -248,29 +225,17 @@ export function MarketsView() {
 
   if (isLoading && !marketData) {
     return (
-      <div className="space-y-6 animate-pulse">
-        {/* Header Skeleton */}
-        <div className="h-10 w-64 bg-fiber-line/50 rounded-xl" />
-
-        {/* Indices Skeleton */}
+      <div className="space-y-5 animate-pulse">
+        <div className="h-16 bg-surface border border-border rounded-2xl" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="h-40 bg-fiber-line/30 rounded-2xl" />
-          <div className="h-40 bg-fiber-line/30 rounded-2xl" />
-          <div className="h-40 bg-fiber-line/30 rounded-2xl" />
+          <div className="h-36 bg-surface border border-border rounded-2xl" />
+          <div className="h-36 bg-surface border border-border rounded-2xl" />
+          <div className="h-36 bg-surface border border-border rounded-2xl" />
         </div>
-
-        {/* Commodities Skeleton */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="h-40 bg-fiber-line/30 rounded-2xl" />
-          <div className="h-40 bg-fiber-line/30 rounded-2xl" />
-          <div className="h-40 bg-fiber-line/30 rounded-2xl" />
-        </div>
-
-        {/* News Skeleton */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="h-48 bg-fiber-line/30 rounded-2xl" />
-          <div className="h-48 bg-fiber-line/30 rounded-2xl" />
-          <div className="h-48 bg-fiber-line/30 rounded-2xl" />
+          <div className="h-36 bg-surface border border-border rounded-2xl" />
+          <div className="h-36 bg-surface border border-border rounded-2xl" />
+          <div className="h-36 bg-surface border border-border rounded-2xl" />
         </div>
       </div>
     );
@@ -282,33 +247,31 @@ export function MarketsView() {
 
   return (
     <div className="space-y-6">
-      {/* Top Status & Freshness Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card-bg p-4 sm:p-5 rounded-2xl border border-fiber-line shadow-card dark:shadow-none dark:border-white/[0.06]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface p-4 sm:p-5 rounded-2xl border border-border card-shadow">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Globe2 className="h-4 w-4 text-stamp-red" />
-            <h2 className="font-display text-base sm:text-lg font-light text-ink-text">
+            <Globe2 className="h-4 w-4 text-accent" />
+            <h2 className="text-sm sm:text-base font-semibold text-foreground">
               Global Markets &amp; Commodities
             </h2>
           </div>
-          <p className="text-xs font-sans text-muted-text">
-            Major indices and commodity futures refreshed during active market hours
+          <p className="text-xs text-foreground-muted">
+            Major equity benchmarks and commodity futures refreshed during active sessions
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {/* Market Status Indicators */}
           <div className="flex items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border ${
                 sessions.isIndiaOpen
-                  ? "bg-thrive-green/10 text-thrive-green border-thrive-green/30"
-                  : "bg-paper-bg text-muted-text border-fiber-line"
+                  ? "bg-positive-soft text-positive border-positive/25"
+                  : "bg-surface-subtle text-foreground-muted border-border"
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  sessions.isIndiaOpen ? "bg-thrive-green animate-pulse" : "bg-muted-text"
+                  sessions.isIndiaOpen ? "bg-positive" : "bg-foreground-subtle"
                 }`}
               />
               NSE/BSE {sessions.isIndiaOpen ? "Open" : "Closed"}
@@ -317,125 +280,121 @@ export function MarketsView() {
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border ${
                 sessions.isUsOpen
-                  ? "bg-thrive-green/10 text-thrive-green border-thrive-green/30"
-                  : "bg-paper-bg text-muted-text border-fiber-line"
+                  ? "bg-positive-soft text-positive border-positive/25"
+                  : "bg-surface-subtle text-foreground-muted border-border"
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  sessions.isUsOpen ? "bg-thrive-green animate-pulse" : "bg-muted-text"
+                  sessions.isUsOpen ? "bg-positive" : "bg-foreground-subtle"
                 }`}
               />
               US {sessions.isUsOpen ? "Open" : "Closed"}
             </span>
           </div>
 
-          {/* Freshness Badge & Refresh Button */}
-          <div className="flex items-center gap-1.5 pl-2 border-l border-fiber-line">
-            <span className="text-[11px] font-mono text-muted-text">
-              Updated {updatedTimeAgo}
+          <div className="flex items-center gap-2 pl-2 border-l border-border">
+            <span className="text-[11px] font-mono text-foreground-muted">
+              {updatedTimeAgo}
             </span>
             <button
               type="button"
               onClick={handleManualRefresh}
               disabled={isRefreshing}
-              className="p-1.5 rounded-lg border border-fiber-line hover:border-stamp-red/40 hover:bg-paper-bg text-muted-text hover:text-stamp-red transition-all disabled:opacity-50"
+              className="h-9 w-9 flex items-center justify-center rounded-xl border border-border bg-surface-subtle hover:bg-surface-hover text-foreground-muted hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
               title="Refresh quotes"
+              aria-label="Refresh quotes"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-stamp-red" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-accent" : ""}`} />
             </button>
           </div>
         </div>
       </div>
 
-      {/* ── Section 1: Major Market Indices ── */}
       <div>
         <div className="flex items-center gap-2 mb-3 px-1">
-          <Landmark className="h-4 w-4 text-stamp-red" />
-          <h3 className="font-display text-sm font-light uppercase tracking-wider text-ink-text">
+          <Landmark className="h-4 w-4 text-accent" />
+          <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted">
             Key Equity Indices
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {indices?.nifty50 && (
             <QuoteCard
               quote={indices.nifty50}
-              icon={<div className="h-2 w-2 rounded-full bg-stamp-red" />}
+              icon={<div className="h-2.5 w-2.5 rounded-full bg-[#D9483B] shrink-0" />}
             />
           )}
           {indices?.sensex && (
             <QuoteCard
               quote={indices.sensex}
-              icon={<div className="h-2 w-2 rounded-full bg-thrive-green" />}
+              icon={<div className="h-2.5 w-2.5 rounded-full bg-[#15803D] shrink-0" />}
             />
           )}
           {indices?.nasdaq && (
             <QuoteCard
               quote={indices.nasdaq}
-              icon={<div className="h-2 w-2 rounded-full bg-blue-500" />}
+              icon={<div className="h-2.5 w-2.5 rounded-full bg-[#2563EB] shrink-0" />}
             />
           )}
         </div>
       </div>
 
-      {/* ── Section 2: Commodity Futures ── */}
       <div>
         <div className="flex items-center gap-2 mb-3 px-1">
-          <Coins className="h-4 w-4 text-stamp-red" />
-          <h3 className="font-display text-sm font-light uppercase tracking-wider text-ink-text">
+          <Coins className="h-4 w-4 text-accent" />
+          <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted">
             Commodity Futures
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {commodities?.gold && (
             <QuoteCard
               quote={commodities.gold}
-              icon={<div className="h-2 w-2 rounded-full bg-amber-400" />}
+              icon={<div className="h-2.5 w-2.5 rounded-full bg-[#B45309] shrink-0" />}
             />
           )}
           {commodities?.silver && (
             <QuoteCard
               quote={commodities.silver}
-              icon={<div className="h-2 w-2 rounded-full bg-slate-300" />}
+              icon={<div className="h-2.5 w-2.5 rounded-full bg-[#475569] shrink-0" />}
             />
           )}
           {commodities?.crudeOil && (
             <QuoteCard
               quote={commodities.crudeOil}
-              icon={<div className="h-2 w-2 rounded-full bg-orange-600" />}
+              icon={<div className="h-2.5 w-2.5 rounded-full bg-[#7C3AED] shrink-0" />}
             />
           )}
         </div>
       </div>
 
-      {/* ── Section 3: Top 3 Finance News Stories ── */}
       <div>
         <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-2">
-            <Newspaper className="h-4 w-4 text-stamp-red" />
-            <h3 className="font-display text-sm font-light uppercase tracking-wider text-ink-text">
+            <Newspaper className="h-4 w-4 text-accent" />
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted">
               Top Finance Stories
             </h3>
           </div>
-          <span className="text-[11px] font-mono text-muted-text">
-            Powered by Marketaux
+          <span className="text-[11px] font-mono text-foreground-subtle">
+            Marketaux
           </span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {articles.map((article) => (
             <NewsCard key={article.id} article={article} />
           ))}
         </div>
       </div>
 
-      {/* ── Informational Disclaimer ── */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-fiber-line/70 bg-card-bg/60 p-3.5 text-[11px] font-mono text-muted-text">
-        <Info className="h-4 w-4 shrink-0 text-muted-text/80 mt-0.5" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-surface-subtle/60 p-4 text-[11px] font-mono text-foreground-muted">
+        <Info className="h-4 w-4 shrink-0 text-foreground-subtle mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="text-ink-text font-semibold">Informational Notice:</strong> Market indices and commodity quotes are delayed by at least 15 minutes and aggregated from free public market endpoints. All information and news content are provided solely for personal convenience and budgeting context, not as financial or investment advice.
+          <strong className="text-foreground font-semibold">Informational Notice:</strong> Quotes are delayed by at least 15 minutes and aggregated from public endpoints for personal budgeting context only, not financial advice.
         </p>
       </div>
     </div>

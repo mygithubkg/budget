@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { Mail, CheckCircle2, RefreshCw, LogOut, ArrowRight, Loader2, BookOpen } from "lucide-react";
+import { Mail, CheckCircle2, RefreshCw, LogOut, Loader2, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 
 export default function VerifyEmailPage() {
@@ -14,14 +14,12 @@ export default function VerifyEmailPage() {
   const [isChecking, setIsChecking] = useState(false);
   const [isResending, setIsResending] = useState(false);
 
-  // Auto-polling for email verification
   useEffect(() => {
     if (!loading) {
       if (!user) {
         router.replace("/login");
         return;
       }
-      // If user is already verified, take them straight to the ledger
       if (user.emailVerified) {
         router.replace("/dashboard");
         return;
@@ -32,7 +30,7 @@ export default function VerifyEmailPage() {
       if (user && !user.emailVerified) {
         const verified = await checkEmailVerified();
         if (verified) {
-          toast.success("Email verified successfully! Welcome to your ledger.");
+          toast.success("Email verified successfully! Welcome to FinChat.");
           router.replace("/dashboard");
         }
       }
@@ -41,7 +39,6 @@ export default function VerifyEmailPage() {
     return () => clearInterval(interval);
   }, [user, loading, router, checkEmailVerified]);
 
-  // Resend cooldown timer countdown
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setTimeout(() => {
@@ -55,7 +52,7 @@ export default function VerifyEmailPage() {
     try {
       const verified = await checkEmailVerified();
       if (verified) {
-        toast.success("Email verified! Redirecting to your ledger...");
+        toast.success("Email verified! Opening your dashboard...");
         router.replace("/dashboard");
       } else {
         toast.info("Verification pending. Please check your inbox and spam folder.");
@@ -88,62 +85,60 @@ export default function VerifyEmailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-paper-bg">
-        <div className="flex items-center gap-2 text-xs font-mono text-muted-text">
-          <Loader2 className="h-4 w-4 animate-spin text-stamp-red" />
-          Loading register...
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="flex items-center gap-2 text-xs font-mono text-foreground-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          <span>Loading account...</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-paper-bg px-4 py-12 text-ink-text">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-transparent px-4 py-12 text-foreground">
       <div className="w-full max-w-md space-y-6">
-        {/* Ledger Brand Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-stamp-red text-[#FFFFFF] shadow-sm">
-            <BookOpen className="h-6 w-6" />
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+            <BookOpen className="h-5 w-5" />
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-ink-text">
+          <h1 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-foreground">
             Verify Your Email
           </h1>
-          <p className="text-xs font-mono text-muted-text uppercase tracking-wider">
-            Confirm ownership to unlock your ledger register
+          <p className="text-[11px] font-mono text-foreground-muted uppercase tracking-wider">
+            Confirm your email to activate your account
           </p>
         </div>
 
-        {/* Verification Card */}
-        <div className="rounded-xl border border-fiber-line bg-card-bg p-6 sm:p-8 shadow-sm space-y-5">
+        <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 card-shadow space-y-5">
           <div className="flex items-center justify-center">
-            <div className="h-16 w-16 rounded-full bg-stamp-red/10 border border-stamp-red/20 flex items-center justify-center text-stamp-red">
-              <Mail className="h-8 w-8 animate-pulse" />
+            <div className="h-14 w-14 rounded-2xl bg-accent-soft border border-accent/25 flex items-center justify-center text-accent">
+              <Mail className="h-7 w-7" />
             </div>
           </div>
 
           <div className="text-center space-y-2">
-            <p className="text-sm font-sans text-ink-text">
-              We have dispatched a secure verification link to:
+            <p className="text-sm text-foreground">
+              We have dispatched a verification link to:
             </p>
-            <p className="text-xs font-mono font-bold text-stamp-red px-3 py-1.5 bg-paper-bg rounded-lg border border-fiber-line inline-block break-all">
+            <p className="text-xs font-mono font-semibold text-foreground px-3 py-1.5 bg-surface-subtle rounded-lg border border-border inline-block break-all">
               {user?.email}
             </p>
-            <p className="text-xs font-sans text-muted-text pt-2 leading-relaxed">
-              Click the link in your email to activate your account. Once verified, this page will automatically advance.
+            <p className="text-xs text-foreground-muted pt-1 leading-relaxed">
+              Click the link in your email to activate your account. This page advances automatically once verified.
             </p>
           </div>
 
-          <div className="space-y-2.5 pt-2">
+          <div className="space-y-2.5 pt-1">
             <button
               type="button"
               onClick={handleManualCheck}
               disabled={isChecking}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-stamp-red hover:bg-stamp-red/90 text-xs font-mono font-bold text-[#FFFFFF] py-2.5 px-4 transition-colors disabled:opacity-50"
+              className="w-full h-11 flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isChecking ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <CheckCircle2 className="h-3.5 w-3.5" />
+                <CheckCircle2 className="h-4 w-4" />
               )}
               <span>I Have Verified My Email</span>
             </button>
@@ -152,12 +147,12 @@ export default function VerifyEmailPage() {
               type="button"
               onClick={handleResend}
               disabled={resendCooldown > 0 || isResending}
-              className="w-full flex items-center justify-center gap-2 rounded-lg border border-fiber-line bg-paper-bg hover:bg-card-bg text-xs font-mono text-ink-text py-2 px-4 transition-colors disabled:opacity-50"
+              className="w-full h-11 flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-subtle hover:bg-surface-hover text-xs font-medium text-foreground transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isResending ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <RefreshCw className="h-3 w-3" />
+                <RefreshCw className="h-3.5 w-3.5" />
               )}
               <span>
                 {resendCooldown > 0
@@ -167,14 +162,15 @@ export default function VerifyEmailPage() {
             </button>
           </div>
 
-          <div className="border-t border-fiber-line pt-4 flex items-center justify-between text-xs font-mono text-muted-text">
+          <div className="border-t border-border pt-4 flex items-center justify-between text-xs font-mono text-foreground-muted">
             <span>Wrong email?</span>
             <button
               type="button"
               onClick={handleLogout}
-              className="text-stamp-red hover:underline flex items-center gap-1"
+              className="text-negative hover:underline flex items-center gap-1.5 cursor-pointer"
             >
-              <LogOut className="h-3 w-3" /> Sign Out
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
             </button>
           </div>
         </div>

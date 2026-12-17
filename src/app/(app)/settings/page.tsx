@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { MobileSettingsView } from "@/components/mobile/MobileSettingsView";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "next-themes";
 import { SUPPORTED_CURRENCIES } from "@/lib/constants";
+import { AVATAR_OPTIONS, getInitials } from "@/lib/avatars";
+import { UserAvatar } from "@/components/layout/UserAvatar";
 import Link from "next/link";
 import {
   Coins,
@@ -20,10 +21,10 @@ import {
   Download,
   HelpCircle,
   Sliders,
-  Check,
   UploadCloud,
   FileSpreadsheet,
   ArrowRight,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PWAInstallButton } from "@/components/pwa/InstallPrompt";
@@ -45,48 +46,47 @@ interface TabDefinition {
 const SETTINGS_TABS: TabDefinition[] = [
   {
     id: "general",
-    label: "General & Account",
-    shortLabel: "General",
-    description: "Bookkeeper identity, base currency denomination, ledger surface theme, and device setup.",
+    label: "Account & Profile",
+    shortLabel: "Account",
+    description: "Profile photo, avatar selection, currency, theme, and app installation.",
     icon: Sliders,
   },
   {
     id: "ai",
     label: "AI Engine (BYOK)",
     shortLabel: "AI Engine",
-    description: "Bring your own API key (Groq, Gemini, Claude) with AES-256 encrypted server storage.",
+    description: "Bring your own API key (Groq, Gemini, Claude) with AES-256 server encryption.",
     icon: Sparkles,
   },
   {
     id: "telegram",
     label: "Telegram Sync",
     shortLabel: "Telegram",
-    description: "Link your Telegram account to record transactions and check balance on the move.",
+    description: "Link your Telegram account to add expenses and check balances on the move.",
     icon: Send,
   },
   {
     id: "export",
-    label: "Data & Statements",
-    shortLabel: "Exports",
-    description: "Generate client-side CSV, Excel (.xlsx), and printable passbook PDF statements.",
+    label: "Import & Export",
+    shortLabel: "Data",
+    description: "Import bank statements and download CSV, Excel (.xlsx), or PDF reports.",
     icon: Download,
   },
   {
     id: "faq",
-    label: "Help & Guide",
-    shortLabel: "Help / FAQ",
-    description: "Comprehensive guides, common questions, and troubleshooting instructions.",
+    label: "Help & FAQ",
+    shortLabel: "FAQ",
+    description: "Common questions, privacy guarantees, and setup guides.",
     icon: HelpCircle,
   },
 ];
 
 function SettingsContent() {
-  const { userProfile, updateCurrency, logout } = useAuth();
+  const { user, userProfile, updateCurrency, updateAvatar, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Determine active tab from URL query params (default to "general")
   const initialTab = (searchParams.get("tab") as SettingsTab) || "general";
   const [activeTab, setActiveTab] = useState<SettingsTab>(
     SETTINGS_TABS.some((t) => t.id === initialTab) ? initialTab : "general"
@@ -94,6 +94,7 @@ function SettingsContent() {
 
   const [currency, setCurrency] = useState(userProfile?.currency || "INR");
   const [isUpdatingCurrency, setIsUpdatingCurrency] = useState(false);
+  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab") as SettingsTab;
@@ -101,6 +102,12 @@ function SettingsContent() {
       setActiveTab(tabParam);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (userProfile?.currency) {
+      setCurrency(userProfile.currency);
+    }
+  }, [userProfile?.currency]);
 
   const handleTabChange = (tabId: SettingsTab) => {
     setActiveTab(tabId);
@@ -112,325 +119,380 @@ function SettingsContent() {
     setIsUpdatingCurrency(true);
     try {
       await updateCurrency(newVal);
-      toast.success(`Currency preference updated to ${newVal}`);
-    } catch (err: any) {
+      toast.success(`Currency updated to ${newVal}`);
+    } catch {
       toast.error("Failed to update currency preference");
     } finally {
       setIsUpdatingCurrency(false);
     }
   };
 
-  const getInitials = (name?: string | null) => {
-    if (!name) return "U";
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
+  const handleSelectAvatar = async (nextAvatarId: string | null) => {
+    setIsUpdatingAvatar(true);
+    try {
+      await updateAvatar(nextAvatarId);
+      toast.success("Profile avatar updated");
+    } catch {
+      toast.error("Could not save avatar");
+    } finally {
+      setIsUpdatingAvatar(false);
+    }
   };
+
+  const initials = getInitials(
+    userProfile?.displayName || user?.displayName,
+    userProfile?.email || user?.email
+  );
+  const hasProfilePhoto = Boolean(user?.photoURL || userProfile?.photoURL);
+  const activeAvatarId = userProfile?.avatarId ?? (hasProfilePhoto ? "photo" : "initials");
 
   const currentTabInfo = SETTINGS_TABS.find((t) => t.id === activeTab) || SETTINGS_TABS[0];
 
   return (
-    <>
-      {/* ── Mobile UI (<640px) ── */}
-      <div className="block sm:hidden">
-        <MobileSettingsView
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          currency={currency}
-          isUpdatingCurrency={isUpdatingCurrency}
-          onCurrencyChange={handleCurrencyChange}
-        />
+    <div className="flex-1 space-y-5 px-3.5 py-4 sm:p-6 lg:p-8 max-w-4xl mx-auto text-foreground">
+      {/* Sub-navigation Tabs */}
+      <div className="bg-surface-subtle p-1 rounded-xl border border-border">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {SETTINGS_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleTabChange(tab.id)}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono whitespace-nowrap transition-all select-none shrink-0 cursor-pointer ${
+                  isActive
+                    ? "bg-surface text-foreground font-semibold shadow-xs"
+                    : "text-foreground-muted hover:text-foreground"
+                }`}
+              >
+                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-accent" : ""}`} />
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* ── Desktop (>=640px) ── */}
-      <div className="hidden sm:block flex-1 space-y-6 p-6 lg:p-8 max-w-4xl mx-auto text-on-surface">
-        {/* ========================================================================= */}
-        {/* SUB-NAVIGATION TABS BAR */}
-        {/* ========================================================================= */}
-        <div className="sticky top-0 z-30 bg-surface-container-low/90 backdrop-blur-xl p-1.5 rounded-2xl border border-outline-variant/40 transition-colors shadow-sm">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {SETTINGS_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleTabChange(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-jetbrains-mono whitespace-nowrap transition-all select-none shrink-0 ${
-                    isActive
-                      ? "bg-primary text-on-primary font-bold shadow-sm"
-                      : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
-                  }`}
-                >
-                  <Icon className={`h-3.5 w-3.5 ${isActive ? "text-on-primary" : "text-primary"}`} />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* 3. ACTIVE SUB-SECTION BANNER */}
-        {/* ========================================================================= */}
-        <div className="flex items-center justify-between px-4 py-3 rounded-2xl border border-outline-variant/40 bg-surface-container text-xs font-jetbrains-mono text-on-surface-variant">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="font-semibold text-on-surface uppercase tracking-wider">
-              {currentTabInfo.label}
-            </span>
-          </div>
-          <span className="text-[11px] text-on-surface-variant">
-            {currentTabInfo.description}
+      {/* Section Context Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-2xl border border-border bg-surface text-xs">
+        <div className="flex items-center gap-2 font-mono">
+          <span className="h-2 w-2 rounded-full bg-positive shrink-0" />
+          <span className="font-semibold text-foreground uppercase tracking-wider">
+            {currentTabInfo.label}
           </span>
         </div>
+        <span className="text-[11px] text-foreground-muted">
+          {currentTabInfo.description}
+        </span>
+      </div>
 
-        {/* ========================================================================= */}
-        {/* 4. TAB CONTENTS */}
-        {/* ========================================================================= */}
-        <div className="space-y-6 pt-1">
-          {/* ----------------------------------------------------------------------- */}
-          {/* TAB: GENERAL & ACCOUNT */}
-          {/* ----------------------------------------------------------------------- */}
-          {activeTab === "general" && (
-            <div className="space-y-5 animate-in fade-in-50 duration-200">
-              {/* User Profile Card */}
-              <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
-                  <User className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-light text-on-surface">
-                    Bookkeeper Identity
-                  </h2>
-                </div>
+      {/* Active Tab Content */}
+      <div className="space-y-5">
+        {activeTab === "general" && (
+          <div className="space-y-5">
+            {/* Profile & Avatar Selector Card */}
+            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-5">
+              <div className="flex items-center gap-2 border-b border-border pb-3">
+                <User className="h-4 w-4 text-accent" />
+                <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                  Profile &amp; Avatar
+                </h2>
+              </div>
 
-                <div className="flex items-center gap-4 pt-1">
-                  <div className="h-14 w-14 rounded-2xl border border-outline-variant/40 bg-surface-container-low flex items-center justify-center font-jetbrains-mono font-bold text-xl text-primary shadow-sm">
-                    {getInitials(userProfile?.displayName)}
+              <div className="flex items-center gap-4">
+                <UserAvatar size="lg" />
+
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold text-foreground text-sm sm:text-base truncate">
+                      {userProfile?.displayName || "Account Holder"}
+                    </h3>
+                    <span className="text-[10px] font-mono uppercase text-foreground-muted px-2 py-0.5 border border-border rounded-full bg-surface-subtle">
+                      Personal Account
+                    </span>
                   </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-on-surface text-base">
-                        {userProfile?.displayName || "Account Holder"}
-                      </h3>
-                      <span className="text-[10px] font-jetbrains-mono uppercase text-on-surface-variant px-2 py-0.5 border border-outline-variant/40 rounded-full bg-surface-container-low">
-                        Standard Ledger
-                      </span>
-                    </div>
-                    <p className="text-xs font-jetbrains-mono text-on-surface-variant">{userProfile?.email}</p>
-                    <div className="flex items-center gap-1.5 text-[10px] font-jetbrains-mono text-emerald-500 pt-0.5">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      <span>Encrypted &amp; Authenticated</span>
-                    </div>
+                  <p className="text-xs font-mono text-foreground-muted truncate">
+                    {userProfile?.email}
+                  </p>
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-positive pt-0.5">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>Signed in &amp; Verified</span>
                   </div>
                 </div>
               </div>
 
-              {/* Currency Preferences */}
-              <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
-                  <Coins className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-light text-on-surface">
-                    Register Currency
-                  </h2>
-                </div>
-
-                <p className="text-xs font-sans text-on-surface-variant">
-                  Standard denomination applied across entries, totals, and breakdown summaries.
-                </p>
-
-                <div className="max-w-xs pt-1">
-                  <select
-                    value={currency}
-                    onChange={(e) => handleCurrencyChange(e.target.value)}
-                    disabled={isUpdatingCurrency}
-                    className="w-full h-10 rounded-2xl border border-outline-variant/40 bg-surface-container-low px-3.5 text-xs font-jetbrains-mono text-on-surface focus:border-primary focus:outline-none"
-                  >
-                    {SUPPORTED_CURRENCIES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.symbol} — {c.name} ({c.code})
-                      </option>
-                    ))}
-                  </select>
-                  {isUpdatingCurrency && (
-                    <p className="text-[10px] font-jetbrains-mono text-primary flex items-center gap-1 pt-1.5">
+              {/* Avatar Selection Grid */}
+              <div className="pt-2 border-t border-border space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-foreground">
+                    Choose Display Icon
+                  </span>
+                  {isUpdatingAvatar && (
+                    <span className="text-[11px] font-mono text-accent flex items-center gap-1">
                       <Loader2 className="h-3 w-3 animate-spin" /> Saving...
-                    </p>
+                    </span>
                   )}
                 </div>
-              </div>
 
-              {/* Appearance Theme */}
-              <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
-                  <Palette className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-light text-on-surface">
-                    Ledger Surface &amp; Ambient Theme
-                  </h2>
-                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-7 gap-2.5">
+                  {/* Option: Profile Photo (when available) */}
+                  {hasProfilePhoto && (
+                    <button
+                      type="button"
+                      disabled={isUpdatingAvatar}
+                      onClick={() => handleSelectAvatar(null)}
+                      className={`relative flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-[11px] transition-all cursor-pointer ${
+                        activeAvatarId === "photo"
+                          ? "border-accent bg-accent-soft/40 text-foreground font-semibold ring-1 ring-accent"
+                          : "border-border bg-surface-subtle/50 text-foreground-muted hover:text-foreground"
+                      }`}
+                    >
+                      <div className="h-9 w-9 rounded-xl overflow-hidden border border-border">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={user?.photoURL || userProfile?.photoURL || ""}
+                          alt="Profile photo"
+                          className="h-full w-full object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
+                      <span className="truncate w-full text-center">Photo</span>
+                      {activeAvatarId === "photo" && (
+                        <Check className="h-3 w-3 text-accent absolute top-1.5 right-1.5" />
+                      )}
+                    </button>
+                  )}
 
-                <p className="text-xs font-sans text-on-surface-variant">
-                  Switch between clean Material Light or immersive Designer Dark.
-                </p>
-
-                <div className="grid grid-cols-3 gap-3 max-w-md pt-1 font-jetbrains-mono text-xs">
+                  {/* Option: Default 2-Letter Initials */}
                   <button
                     type="button"
-                    onClick={() => setTheme("light")}
-                    className={`flex flex-col items-center justify-between rounded-2xl border p-3.5 text-xs transition-all ${
-                      theme === "light"
-                        ? "border-primary bg-surface-container-high text-on-surface font-bold shadow-sm ring-1 ring-primary"
-                        : "border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:text-on-surface"
+                    disabled={isUpdatingAvatar}
+                    onClick={() => handleSelectAvatar("initials")}
+                    className={`relative flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-[11px] transition-all cursor-pointer ${
+                      activeAvatarId === "initials"
+                        ? "border-accent bg-accent-soft/40 text-foreground font-semibold ring-1 ring-accent"
+                        : "border-border bg-surface-subtle/50 text-foreground-muted hover:text-foreground"
                     }`}
                   >
-                    <div className="h-6 w-6 rounded-lg bg-[#FFFFFF] border border-[#E0E0E0] shadow-xs mb-2" />
-                    <span>Material Light</span>
+                    <div className="h-9 w-9 rounded-xl border border-border bg-surface flex items-center justify-center font-mono text-xs font-bold text-foreground">
+                      {initials}
+                    </div>
+                    <span className="truncate w-full text-center">Initials</span>
+                    {activeAvatarId === "initials" && (
+                      <Check className="h-3 w-3 text-accent absolute top-1.5 right-1.5" />
+                    )}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setTheme("dark")}
-                    className={`flex flex-col items-center justify-between rounded-2xl border p-3.5 text-xs transition-all ${
-                      theme === "dark"
-                        ? "border-primary bg-surface-container-high text-on-surface font-bold shadow-sm ring-1 ring-primary"
-                        : "border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:text-on-surface"
-                    }`}
-                  >
-                    <div className="h-6 w-6 rounded-lg bg-[#111318] border border-[#2D3039] shadow-xs mb-2" />
-                    <span>Material Dark</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setTheme("system")}
-                    className={`flex flex-col items-center justify-between rounded-2xl border p-3.5 text-xs transition-all ${
-                      theme === "system"
-                        ? "border-primary bg-surface-container-high text-on-surface font-bold shadow-sm ring-1 ring-primary"
-                        : "border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:text-on-surface"
-                    }`}
-                  >
-                    <div className="h-6 w-6 rounded-lg bg-gradient-to-r from-[#FFFFFF] to-[#111318] border border-outline-variant/40 shadow-xs mb-2" />
-                    <span>System Auto</span>
-                  </button>
+                  {/* 5 Curated Avatars */}
+                  {AVATAR_OPTIONS.map((opt) => {
+                    const AvatarIcon = opt.icon;
+                    const selected = activeAvatarId === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={isUpdatingAvatar}
+                        onClick={() => handleSelectAvatar(opt.id)}
+                        className={`relative flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-[11px] transition-all cursor-pointer ${
+                          selected
+                            ? "border-accent bg-accent-soft/40 text-foreground font-semibold ring-1 ring-accent"
+                            : "border-border bg-surface-subtle/50 text-foreground-muted hover:text-foreground"
+                        }`}
+                      >
+                        <div
+                          className={`h-9 w-9 rounded-xl border flex items-center justify-center ${opt.bgClass} ${opt.textClass} ${opt.borderClass}`}
+                        >
+                          <AvatarIcon className="h-4 w-4" strokeWidth={2} />
+                        </div>
+                        <span className="truncate w-full text-center">{opt.label}</span>
+                        {selected && (
+                          <Check className="h-3 w-3 text-accent absolute top-1.5 right-1.5" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+            </div>
 
-              {/* Progressive Web App (PWA) Card */}
-              <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
-                  <Smartphone className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-base font-light text-on-surface">
-                    Application &amp; Offline Register
-                  </h2>
-                </div>
-
-                <p className="text-xs font-sans text-on-surface-variant">
-                  Install FinChat on your device for standalone window access, instant launching, and offline transaction buffering.
-                </p>
-
-                <div className="pt-1 flex items-center gap-3">
-                  <PWAInstallButton />
-                </div>
+            {/* Currency Preferences */}
+            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-4">
+              <div className="flex items-center gap-2 border-b border-border pb-3">
+                <Coins className="h-4 w-4 text-accent" />
+                <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                  Default Currency
+                </h2>
               </div>
 
-              {/* Sign Out Card */}
-              <div className="rounded-3xl border border-error/30 bg-surface-container p-6 desktop-card-hover space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-outline-variant/40 pb-3">
-                  <LogOut className="h-4 w-4 text-error" />
-                  <h2 className="font-display text-base font-light text-error">
-                    Session
-                  </h2>
-                </div>
+              <p className="text-xs text-foreground-muted">
+                Currency symbol and formatting used across balances, charts, and exports.
+              </p>
 
-                <p className="text-xs font-sans text-on-surface-variant">
-                  Close your active register session on this browser.
-                </p>
+              <div className="max-w-xs">
+                <select
+                  value={currency}
+                  onChange={(e) => handleCurrencyChange(e.target.value)}
+                  disabled={isUpdatingCurrency}
+                  className="w-full h-11 rounded-xl border border-border bg-surface-subtle/60 px-3.5 text-xs font-mono text-foreground focus:border-border-strong focus:outline-none"
+                >
+                  {SUPPORTED_CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.symbol} — {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+                {isUpdatingCurrency && (
+                  <p className="text-[11px] font-mono text-accent flex items-center gap-1.5 pt-2">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Saving...
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Appearance Theme */}
+            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-4">
+              <div className="flex items-center gap-2 border-b border-border pb-3">
+                <Palette className="h-4 w-4 text-accent" />
+                <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                  Appearance Theme
+                </h2>
+              </div>
+
+              <p className="text-xs text-foreground-muted">
+                Switch between Light Mode, Dark Mode, or follow your device setting.
+              </p>
+
+              <div className="grid grid-cols-3 gap-3 max-w-md font-mono text-xs">
+                <button
+                  type="button"
+                  onClick={() => setTheme("light")}
+                  className={`flex flex-col items-center justify-between rounded-xl border p-3.5 text-xs transition-all cursor-pointer ${
+                    theme === "light"
+                      ? "border-accent bg-surface-subtle text-foreground font-semibold ring-1 ring-accent"
+                      : "border-border bg-surface text-foreground-muted hover:text-foreground"
+                  }`}
+                >
+                  <div className="h-6 w-6 rounded-lg bg-[#F3EFE6] border border-[#DFD7C8] mb-2" />
+                  <span>Light Mode</span>
+                </button>
 
                 <button
                   type="button"
-                  onClick={logout}
-                  className="h-9 px-4 rounded-2xl border border-error/40 bg-surface-container-low hover:bg-error/10 text-xs font-jetbrains-mono font-bold uppercase tracking-wider text-error transition-colors flex items-center gap-1.5 shadow-sm"
+                  onClick={() => setTheme("dark")}
+                  className={`flex flex-col items-center justify-between rounded-xl border p-3.5 text-xs transition-all cursor-pointer ${
+                    theme === "dark"
+                      ? "border-accent bg-surface-subtle text-foreground font-semibold ring-1 ring-accent"
+                      : "border-border bg-surface text-foreground-muted hover:text-foreground"
+                  }`}
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
+                  <div className="h-6 w-6 rounded-lg bg-[#151924] border border-[#283044] mb-2" />
+                  <span>Dark Mode</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTheme("system")}
+                  className={`flex flex-col items-center justify-between rounded-xl border p-3.5 text-xs transition-all cursor-pointer ${
+                    theme === "system"
+                      ? "border-accent bg-surface-subtle text-foreground font-semibold ring-1 ring-accent"
+                      : "border-border bg-surface text-foreground-muted hover:text-foreground"
+                  }`}
+                >
+                  <div className="h-6 w-6 rounded-lg bg-gradient-to-r from-[#F3EFE6] to-[#151924] border border-border mb-2" />
+                  <span>System Auto</span>
                 </button>
               </div>
             </div>
-          )}
 
-          {/* ----------------------------------------------------------------------- */}
-          {/* TAB: AI ENGINE (BYOK) */}
-          {/* ----------------------------------------------------------------------- */}
-          {activeTab === "ai" && (
-            <div className="space-y-4 animate-in fade-in-50 duration-200">
-              <AIProviderCard />
-            </div>
-          )}
-
-          {/* ----------------------------------------------------------------------- */}
-          {/* TAB: TELEGRAM SYNC */}
-          {/* ----------------------------------------------------------------------- */}
-          {activeTab === "telegram" && (
-            <div className="space-y-4 animate-in fade-in-50 duration-200">
-              <TelegramConnectCard />
-            </div>
-          )}
-
-          {/* ----------------------------------------------------------------------- */}
-          {/* TAB: DATA & EXPORTS */}
-          {/* ----------------------------------------------------------------------- */}
-          {activeTab === "export" && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
-              {/* Import Statement & Notes Banner */}
-              <div className="rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-6 desktop-card-hover space-y-4">
-                <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <UploadCloud className="h-4 w-4 text-primary" />
-                    <h2 className="font-display text-base font-light text-on-surface">
-                      Import Historical Records (.xlsx, .csv, .docx)
-                    </h2>
-                  </div>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-jetbrains-mono text-[10px] font-bold text-primary uppercase">
-                    AI Assisted
-                  </span>
-                </div>
-
-                <p className="text-xs font-sans text-on-surface-variant leading-relaxed">
-                  Upload historical bank statements or personal Word diaries. FinChat automatically categorizes entries, identifies duplicates against your existing ledger, and provides an interactive review table before saving.
-                </p>
-
-                <div className="pt-1">
-                  <Link
-                    href="/import"
-                    className="inline-flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-xs font-jetbrains-mono font-bold uppercase tracking-wider text-on-primary hover:bg-primary/90 shadow-sm transition-colors"
-                  >
-                    <FileSpreadsheet className="h-3.5 w-3.5" />
-                    <span>Launch Import Tool</span>
-                    <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                  </Link>
-                </div>
+            {/* PWA Card */}
+            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-4">
+              <div className="flex items-center gap-2 border-b border-border pb-3">
+                <Smartphone className="h-4 w-4 text-accent" />
+                <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                  Install App
+                </h2>
               </div>
 
-              <ExportTransactionsCard />
-            </div>
-          )}
+              <p className="text-xs text-foreground-muted">
+                Install FinChat on your phone or desktop for quick access and offline support.
+              </p>
 
-          {/* ----------------------------------------------------------------------- */}
-          {/* TAB: HELP & FAQ */}
-          {/* ----------------------------------------------------------------------- */}
-          {activeTab === "faq" && (
-            <div className="space-y-4 animate-in fade-in-50 duration-200">
-              <FAQSection />
+              <div className="flex items-center gap-3">
+                <PWAInstallButton />
+              </div>
             </div>
-          )}
-        </div>
+
+            {/* Sign Out Card */}
+            <div className="rounded-2xl border border-negative/25 bg-surface p-5 sm:p-6 card-shadow space-y-4">
+              <div className="flex items-center gap-2 border-b border-border pb-3">
+                <LogOut className="h-4 w-4 text-negative" />
+                <h2 className="text-sm sm:text-base font-semibold text-negative">
+                  Session
+                </h2>
+              </div>
+
+              <p className="text-xs text-foreground-muted">
+                Sign out of your account on this device.
+              </p>
+
+              <button
+                type="button"
+                onClick={logout}
+                className="h-10 px-4 rounded-xl border border-negative/30 bg-negative-soft hover:bg-negative/20 text-xs font-mono font-semibold text-negative transition-colors flex items-center gap-2 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "ai" && <AIProviderCard />}
+
+        {activeTab === "telegram" && <TelegramConnectCard />}
+
+        {activeTab === "export" && (
+          <div className="space-y-5">
+            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow space-y-4">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <div className="flex items-center gap-2">
+                  <UploadCloud className="h-4 w-4 text-accent" />
+                  <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                    Import Bank Statements (.xlsx, .csv, .docx)
+                  </h2>
+                </div>
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold text-accent uppercase">
+                  AI Assisted
+                </span>
+              </div>
+
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                Upload spreadsheets or personal notes. FinChat categorizes transactions, checks for duplicates, and lets you review before saving.
+              </p>
+
+              <div>
+                <Link
+                  href="/import"
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 h-10 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  <span>Open Import Tool</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+
+            <ExportTransactionsCard />
+          </div>
+        )}
+
+        {activeTab === "faq" && <FAQSection />}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -440,8 +502,8 @@ export default function SettingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex-1 p-8 flex items-center justify-center text-xs font-mono text-muted-text">
-          <Loader2 className="h-4 w-4 animate-spin text-stamp-red mr-2" />
+        <div className="flex-1 p-8 flex items-center justify-center text-xs font-mono text-foreground-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-accent mr-2" />
           Loading Settings...
         </div>
       }

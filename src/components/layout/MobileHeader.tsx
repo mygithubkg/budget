@@ -3,57 +3,103 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
-import MaterialIcon from "@/components/ui/MaterialIcon";
+import {
+  Activity,
+  BookOpen,
+  Download,
+  ListOrdered,
+  MessageSquare,
+  Plus,
+  Settings,
+  UploadCloud,
+  Users,
+  LayoutDashboard,
+} from "lucide-react";
+import { NotificationBell } from "@/components/layout/NotificationBell";
+import { UserAvatar } from "@/components/layout/UserAvatar";
 
 interface MobileHeaderProps {
   titleOverride?: string;
+  onOpenManualAdd?: () => void;
 }
 
-export function MobileHeader({ titleOverride }: MobileHeaderProps) {
+export function MobileHeader({ titleOverride, onOpenManualAdd }: MobileHeaderProps) {
   const pathname = usePathname();
-  const { userProfile, user } = useAuth();
 
-  // Determine current page title based on pathname
-  let pageTitle = "Ledger";
+  let pageTitle = "Dashboard";
+  let PageIcon = LayoutDashboard;
+
   if (titleOverride) {
     pageTitle = titleOverride;
+    PageIcon = BookOpen;
+  } else if (pathname.includes("/dashboard/entries")) {
+    pageTitle = "Transactions";
+    PageIcon = ListOrdered;
+  } else if (pathname.includes("/dashboard/export")) {
+    pageTitle = "Export";
+    PageIcon = Download;
   } else if (pathname.includes("/friends")) {
     pageTitle = "Friends";
+    PageIcon = Users;
   } else if (pathname.includes("/analysis")) {
-    pageTitle = "Insights";
+    pageTitle = "Analytics";
+    PageIcon = Activity;
   } else if (pathname.includes("/chat")) {
-    pageTitle = "AI Register";
+    pageTitle = "AI Chat";
+    PageIcon = MessageSquare;
+  } else if (pathname.includes("/import")) {
+    pageTitle = "Import";
+    PageIcon = UploadCloud;
   } else if (pathname.includes("/settings")) {
     pageTitle = "Settings";
-  } else if (pathname.includes("/dashboard")) {
-    pageTitle = "Ledger";
+    PageIcon = Settings;
   }
 
-  const initials = (userProfile?.displayName || user?.displayName || user?.email || "ME")
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
-    <header className="fixed top-0 inset-x-0 z-30 h-16 bg-card-bg/85 dark:bg-[#090A0F]/85 backdrop-blur-xl border-b border-fiber-line shadow-[0_1px_8px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_12px_rgba(0,0,0,0.4)] px-4 flex items-center justify-between sm:hidden transition-colors">
-      {/* Left: Brand / Logo Icon + Page Title */}
-      <div className="flex items-center gap-2.5">
-        <Link href="/dashboard" className="flex items-center gap-2 group">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-md-primary/20 text-md-primary border border-md-primary/30 group-active:scale-95 transition-transform">
-            <MaterialIcon name="account_balance_wallet" size={18} />
-          </div>
+    <header className="fixed top-0 inset-x-0 z-30 h-14 bg-surface/95 backdrop-blur-xl border-b border-border px-3.5 flex items-center justify-between sm:hidden transition-colors">
+      {/* Top Left: Active Page Indicator */}
+      <div className="flex items-center gap-2 min-w-0">
+        <Link
+          href="/dashboard"
+          className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shrink-0 active:scale-95 transition-transform"
+          aria-label="FinChat Home"
+        >
+          <BookOpen className="h-4 w-4" strokeWidth={2} />
         </Link>
-        <h1 className="text-xl font-semibold font-inter tracking-tight text-md-on-surface">
-          {pageTitle}
-        </h1>
+
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-subtle border border-border min-w-0">
+          <PageIcon className="h-3.5 w-3.5 text-accent shrink-0" />
+          <h1 className="text-xs font-semibold tracking-tight text-foreground truncate">
+            {pageTitle}
+          </h1>
+        </div>
       </div>
 
-      {/* Right: User Avatar Circle */}
-      <Link href="/settings" className="flex items-center gap-2 active:scale-95 transition-transform">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-md-primary/30 to-md-secondary/30 text-xs font-semibold font-inter text-md-on-surface ring-1 ring-md-outline/30 shadow-inner">
-          {initials}
-        </div>
-      </Link>
+      {/* Top Right: [+] -> [Notifications] -> [User Avatar -> /settings] */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {onOpenManualAdd && (
+          <button
+            type="button"
+            onClick={onOpenManualAdd}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface hover:bg-surface-subtle text-foreground active:scale-95 transition-all cursor-pointer"
+            aria-label="Add expense or income"
+            title="Add Expense or Income"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        )}
+
+        <NotificationBell />
+
+        <Link
+          href="/settings"
+          className="rounded-xl active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Open Settings & Profile"
+          title="Account & Settings"
+        >
+          <UserAvatar size="md" />
+        </Link>
+      </div>
     </header>
   );
 }

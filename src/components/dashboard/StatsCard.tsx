@@ -8,6 +8,9 @@ interface StatsCardProps {
   subtitle?: string;
   icon?: LucideIcon;
   type?: "expense" | "income" | "neutral" | "gold";
+  badge?: string;
+  badgeTone?: "positive" | "negative" | "neutral";
+  progress?: number; // 0 to 100
   className?: string;
 }
 
@@ -17,56 +20,98 @@ export function StatsCard({
   subtitle,
   icon: Icon,
   type = "neutral",
+  badge,
+  badgeTone = "neutral",
+  progress,
   className,
 }: StatsCardProps) {
   const isIncome = type === "income" || type === "gold";
   const isExpense = type === "expense";
+  const clampedProgress =
+    typeof progress === "number" ? Math.max(0, Math.min(100, progress)) : null;
 
   return (
     <div
       className={cn(
-        "relative rounded-3xl border border-outline-variant/40 dark:border-white/[0.06] bg-surface-container p-5 overflow-hidden transition-all duration-150 desktop-card-hover group",
+        "relative rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow overflow-hidden desktop-card-hover group flex flex-col justify-between",
         className
       )}
     >
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <span className="font-jetbrains-mono text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant truncate">
-          {title}
-        </span>
-        {Icon && (
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground-muted truncate">
+            {title}
+          </span>
+          {Icon && (
+            <div
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-xl border transition-colors shrink-0",
+                isIncome
+                  ? "bg-positive-soft border-positive/20 text-positive"
+                  : isExpense
+                    ? "bg-negative-soft border-negative/20 text-negative"
+                    : "bg-surface-subtle border-border text-foreground-muted"
+              )}
+            >
+              <Icon className="h-4 w-4" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
           <div
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-xl transition-colors",
+              "font-mono text-xl sm:text-2xl font-bold tracking-tight tabular-nums",
               isIncome
-                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                ? "text-positive"
                 : isExpense
-                ? "bg-error/15 text-error"
-                : "bg-surface-container-high text-on-surface-variant"
+                  ? "text-negative"
+                  : "text-foreground"
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" />
+            {value}
+          </div>
+
+          {badge && (
+            <span
+              className={cn(
+                "inline-flex items-center font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0",
+                badgeTone === "positive"
+                  ? "border-positive/25 bg-positive-soft text-positive"
+                  : badgeTone === "negative"
+                    ? "border-negative/25 bg-negative-soft text-negative"
+                    : "border-border bg-surface-subtle text-foreground-muted"
+              )}
+            >
+              {badge}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-2">
+        {clampedProgress !== null && (
+          <div className="h-1.5 w-full rounded-full bg-surface-subtle overflow-hidden">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-500",
+                isIncome
+                  ? "bg-positive"
+                  : isExpense
+                    ? "bg-negative"
+                    : "bg-accent"
+              )}
+              style={{ width: `${clampedProgress}%` }}
+            />
+          </div>
+        )}
+
+        {subtitle && (
+          <div className="text-[11px] text-foreground-muted truncate">
+            {subtitle}
           </div>
         )}
       </div>
-
-      <div
-        className={cn(
-          "font-jetbrains-mono text-xl sm:text-2xl font-bold tracking-tight",
-          isIncome
-            ? "text-emerald-600 dark:text-emerald-400"
-            : isExpense
-            ? "text-error"
-            : "text-on-surface"
-        )}
-      >
-        {value}
-      </div>
-
-      {subtitle && (
-        <div className="mt-1.5 text-[11px] font-sans text-on-surface-variant truncate">
-          {subtitle}
-        </div>
-      )}
     </div>
   );
 }

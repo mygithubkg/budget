@@ -172,11 +172,11 @@ function StatementContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#090A0F] text-[#F8FAFC] flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-[24px] bg-[#11131A] border border-white/[0.08] p-8 text-center space-y-4 shadow-2xl animate-pulse">
-          <div className="h-12 w-12 rounded-full bg-indigo-500/20 mx-auto" />
-          <div className="h-5 w-48 bg-white/10 rounded mx-auto" />
-          <div className="h-3 w-32 bg-white/5 rounded mx-auto" />
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl bg-surface border border-border p-8 text-center space-y-4 card-shadow animate-pulse">
+          <div className="h-12 w-12 rounded-full bg-accent-soft mx-auto" />
+          <div className="h-5 w-48 bg-surface-subtle rounded mx-auto" />
+          <div className="h-3 w-32 bg-surface-subtle rounded mx-auto" />
         </div>
       </div>
     );
@@ -184,14 +184,14 @@ function StatementContent() {
 
   if (!statement) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#090A0F] text-[#F8FAFC]">
-        <div className="max-w-md w-full rounded-[24px] bg-[#11131A] border border-white/[0.08] p-8 text-center space-y-4 shadow-2xl">
-          <div className="h-14 w-14 rounded-full bg-red-500/10 text-red-400 mx-auto flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
+        <div className="max-w-md w-full rounded-2xl bg-surface border border-border p-8 text-center space-y-4 card-shadow">
+          <div className="h-14 w-14 rounded-2xl bg-negative-soft text-negative mx-auto flex items-center justify-center">
             <Receipt className="h-7 w-7" />
           </div>
-          <h1 className="text-lg font-semibold">Invalid or Expired Statement</h1>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            The statement link you opened appears to be corrupted or expired. Please request a new link from the sender.
+          <h1 className="text-lg font-semibold">Invalid or Expired Summary</h1>
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            This shared expense link appears to be expired or incomplete. Please request a fresh link from the sender.
           </p>
         </div>
       </div>
@@ -223,34 +223,36 @@ function StatementContent() {
     : format(new Date(), "MMM dd, yyyy");
 
   return (
-    <div className="relative z-10 min-h-screen bg-[#090A0F] text-[#F8FAFC] font-sans antialiased py-6 sm:py-12 px-3 sm:px-6 selection:bg-indigo-500/30">
+    <div className="relative z-10 min-h-screen bg-transparent text-foreground font-sans antialiased py-6 sm:py-12 px-3.5 sm:px-6 selection:bg-accent/20">
       <div className="max-w-xl mx-auto space-y-4">
         {/* Brand / Top Nav */}
         <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-indigo-500 to-rose-500 flex items-center justify-center shadow-lg text-white font-semibold text-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-xs font-mono font-bold text-xs">
               FC
             </div>
             <div>
-              <span className="font-semibold text-sm tracking-tight text-white">FinChat</span>
-              <span className="text-[10px] text-slate-400 ml-1.5 font-mono uppercase tracking-wider">
-                Shared Statement
+              <span className="font-semibold text-sm tracking-tight text-foreground">FinChat</span>
+              <span className="text-[10px] text-foreground-muted ml-1.5 font-mono uppercase tracking-wider">
+                Shared Summary
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handlePrint}
-              className="h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] active:scale-95 border border-white/[0.08] text-xs text-slate-300 flex items-center gap-1.5 transition-all print:hidden"
+              className="h-9 px-3 rounded-xl bg-surface hover:bg-surface-subtle border border-border text-xs text-foreground-muted hover:text-foreground flex items-center gap-1.5 transition-all print:hidden cursor-pointer"
               title="Print / Save PDF"
             >
               <Printer className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Print</span>
             </button>
             <button
+              type="button"
               onClick={handleCopyLink}
-              className="h-8 px-3 rounded-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-xs font-semibold text-white flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/30 print:hidden"
+              className="h-9 px-3.5 rounded-xl bg-primary hover:bg-primary/90 text-xs font-semibold text-primary-foreground flex items-center gap-1.5 transition-all print:hidden cursor-pointer"
             >
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? "Copied" : "Copy Link"}</span>
@@ -259,62 +261,57 @@ function StatementContent() {
         </div>
 
         {/* Hero Card */}
-        <div className="relative overflow-hidden rounded-[28px] bg-[#11131A] border border-white/[0.08] p-6 sm:p-8 shadow-2xl space-y-6">
-          {/* Subtle Ambient Glow */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.06] pb-6">
+        <div className="relative overflow-hidden rounded-2xl bg-surface border border-border p-6 sm:p-8 card-shadow space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
             <div>
-              <p className="text-xs font-mono uppercase tracking-widest text-slate-400">
-                Shared Balance Summary
+              <p className="text-[11px] font-mono uppercase tracking-widest text-foreground-muted">
+                Shared Expense Summary
               </p>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight mt-1">
-                {friend} & {owner}
+              <h1 className="font-display text-2xl sm:text-3xl font-medium text-foreground tracking-tight mt-1">
+                {friend} &amp; {owner}
               </h1>
-              <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <p className="text-xs text-foreground-muted mt-1 flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-positive" />
                 <span>Generated by {owner} on {formattedGeneratedDate}</span>
               </p>
             </div>
 
-            {/* Status Pill */}
             <div className="flex-shrink-0">
               {isSettled ? (
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold font-mono uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-positive-soft border border-positive/25 text-positive text-xs font-semibold font-mono uppercase tracking-wider">
                   <CheckCircle2 className="h-4 w-4" />
                   All Settled
                 </span>
               ) : friendOwes ? (
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold font-mono uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-soft border border-warning/25 text-warning text-xs font-semibold font-mono uppercase tracking-wider">
                   <ArrowDownLeft className="h-4 w-4" />
                   Payment Due
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-bold font-mono uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-negative-soft border border-negative/25 text-negative text-xs font-semibold font-mono uppercase tracking-wider">
                   <ArrowUpRight className="h-4 w-4" />
-                  Credit Due to {friend}
+                  Owed to {friend}
                 </span>
               )}
             </div>
           </div>
 
-          {/* Amount Due Big Display */}
-          <div className="relative z-10 space-y-2">
-            <p className="text-xs font-medium text-slate-400">
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-foreground-muted">
               {isSettled
-                ? "No outstanding debts between you two."
+                ? "No pending balance between you two."
                 : friendOwes
                 ? `${friend} owes ${owner}:`
                 : `${owner} owes ${friend}:`}
             </p>
             <div className="flex items-baseline gap-2">
               <span
-                className={`text-4xl sm:text-5xl font-extrabold font-mono tracking-tight ${
+                className={`text-4xl sm:text-5xl font-bold font-mono tracking-tight tabular-nums ${
                   isSettled
-                    ? "text-slate-300"
+                    ? "text-foreground-muted"
                     : friendOwes
-                    ? "text-emerald-400"
-                    : "text-rose-400"
+                    ? "text-positive"
+                    : "text-negative"
                 }`}
               >
                 {formatCurrency(Math.abs(balance), currency)}
@@ -322,53 +319,64 @@ function StatementContent() {
             </div>
           </div>
 
-          {/* UPI Pay CTA (if applicable) */}
           {upiId && friendOwes && balance > 0 && (
-            <div className="relative z-10 rounded-2xl bg-indigo-950/40 border border-indigo-500/20 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="rounded-xl bg-surface-subtle border border-border p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="space-y-0.5 text-center sm:text-left">
-                <p className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5 justify-center sm:justify-start">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-                  Direct UPI Settlement
+                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5 justify-center sm:justify-start">
+                  <Sparkles className="h-3.5 w-3.5 text-accent" />
+                  Direct UPI Payment
                 </p>
-                <p className="text-[11px] font-mono text-slate-300">
-                  Pay to: <span className="font-semibold text-white">{upiId}</span>
+                <p className="text-[11px] font-mono text-foreground-muted">
+                  UPI ID: <span className="font-semibold text-foreground">{upiId}</span>
                 </p>
               </div>
 
-              <a
-                href={`upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
-                  owner
-                )}&am=${Math.abs(balance)}&cu=INR`}
-                className="w-full sm:w-auto h-9 px-5 rounded-full bg-indigo-500 hover:bg-indigo-400 active:scale-95 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-lg transition-all"
-              >
-                <span>Pay via UPI App</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(upiId);
+                    toast.success("UPI ID copied");
+                  }}
+                  className="h-9 px-3 rounded-xl border border-border bg-surface hover:bg-surface-hover text-xs font-mono text-foreground cursor-pointer"
+                >
+                  Copy UPI
+                </button>
+                <a
+                  href={`upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+                    owner
+                  )}&am=${Math.abs(balance)}&cu=INR`}
+                  className="flex-1 sm:flex-initial h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <span>Pay via UPI</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
           )}
         </div>
 
         {/* Itemized Transaction History */}
-        <div className="rounded-[28px] bg-[#11131A] border border-white/[0.08] p-5 sm:p-7 shadow-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3 px-1">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-              Itemized Activity ({entries.length})
+        <div className="rounded-2xl bg-surface border border-border p-5 sm:p-6 card-shadow space-y-4">
+          <div className="flex items-center justify-between border-b border-border pb-3 px-1">
+            <h2 className="text-xs font-semibold text-foreground uppercase tracking-wider font-mono">
+              Shared Activity ({entries.length})
             </h2>
-            <span className="text-[11px] text-slate-400 font-mono">
-              Chronological ledger
+            <span className="text-[11px] text-foreground-muted font-mono">
+              Chronological history
             </span>
           </div>
 
           {entries.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <Receipt className="h-7 w-7 text-slate-500 mx-auto opacity-50" />
-              <p className="text-xs font-semibold text-slate-300">No individual transaction items attached</p>
-              <p className="text-[11px] text-slate-500 max-w-xs mx-auto">
-                This link was generated as a summary statement. To view full transaction line items, re-generate the statement from your account.
+              <Receipt className="h-7 w-7 text-foreground-subtle mx-auto opacity-60" />
+              <p className="text-xs font-semibold text-foreground">No individual items attached</p>
+              <p className="text-[11px] text-foreground-muted max-w-xs mx-auto">
+                This link is a balance summary. Re-share from Friends to include full line items.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-white/[0.04]">
+            <div className="divide-y divide-border">
               {entries.map((entry, idx) => {
                 const isSettle = entry.type === "settle";
                 const isDebit = entry.type === "borrow" || entry.direction === "i_owe_them";
@@ -387,26 +395,26 @@ function StatementContent() {
                 return (
                   <div
                     key={entry.id || idx}
-                    className="py-3.5 px-1 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors rounded-xl"
+                    className="py-3.5 px-1 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full ${
+                          className={`text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded-full border ${
                             isSettle
-                              ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30"
+                              ? "bg-info-soft text-info border-info/25"
                               : isCredit
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                              : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                              ? "bg-positive-soft text-positive border-positive/25"
+                              : "bg-negative-soft text-negative border-negative/25"
                           }`}
                         >
-                          {isSettle ? "Settlement" : isCredit ? `${friend}'s Share` : `${owner}'s Share`}
+                          {isSettle ? "Settled" : isCredit ? `${friend}'s Share` : `${owner}'s Share`}
                         </span>
-                        <p className="text-xs sm:text-sm font-medium text-white truncate">
+                        <p className="text-xs sm:text-sm font-medium text-foreground truncate">
                           {entry.note || (isSettle ? "Settled Balance" : "Shared Expense")}
                         </p>
                       </div>
-                      <p className="text-[11px] text-slate-400 font-mono mt-1">
+                      <p className="text-[11px] text-foreground-muted font-mono mt-1">
                         {entryDate}
                       </p>
                     </div>
@@ -415,10 +423,10 @@ function StatementContent() {
                       <span
                         className={`font-mono font-bold text-sm sm:text-base tabular-nums ${
                           isSettle
-                            ? "text-indigo-400"
+                            ? "text-info"
                             : isCredit
-                            ? "text-emerald-400"
-                            : "text-rose-400"
+                            ? "text-positive"
+                            : "text-negative"
                         }`}
                       >
                         {isSettle ? "✓ " : isCredit ? "+" : "−"}
@@ -432,17 +440,13 @@ function StatementContent() {
           )}
         </div>
 
-        {/* Footer */}
-        <div className="text-center py-4 space-y-1 text-slate-500 text-xs">
+        <div className="text-center py-4 space-y-1 text-foreground-muted text-xs">
           <p>
             Powered by{" "}
-            <a
-              href="/"
-              className="text-indigo-400 hover:underline font-semibold"
-            >
+            <a href="/" className="text-accent hover:underline font-semibold">
               FinChat
             </a>{" "}
-            • Real-time Ledger & Shared Expense Tracker
+            · Personal Finance &amp; Shared Expenses
           </p>
         </div>
       </div>
@@ -454,8 +458,8 @@ export default function StatementPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#090A0F] flex items-center justify-center text-slate-400 font-mono text-xs">
-          Loading statement...
+        <div className="min-h-screen bg-background flex items-center justify-center text-foreground-muted font-mono text-xs">
+          Loading summary...
         </div>
       }
     >

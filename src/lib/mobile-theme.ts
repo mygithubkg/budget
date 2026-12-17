@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Utensils,
   ShoppingBag,
@@ -20,19 +19,25 @@ export interface MobileCategoryTheme {
   containerTint: string;
   iconColor: string;
   gradient: string;
+  lucideIconName: string;
   materialIcon: string;
   icon: LucideIcon;
   textColor: string;
 }
 
+/**
+ * Unified 8-hue Editorial Swiss Ledger category styling
+ * Consistent with CATEGORICAL_PALETTE in src/lib/constants.ts
+ */
 export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   food: {
     id: "food",
     name: "Food & Dining",
-    flatBadge: "#005CBC",
-    containerTint: "rgba(68, 143, 255, 0.18)",
-    iconColor: "#ABC7FF",
-    gradient: "linear-gradient(135deg, #005CBC, #002F66)",
+    flatBadge: "#D9483B",
+    containerTint: "rgba(217, 72, 59, 0.14)",
+    iconColor: "#D9483B",
+    gradient: "linear-gradient(135deg, #D9483B, #991B1B)",
+    lucideIconName: "utensils",
     materialIcon: "restaurant",
     icon: Utensils,
     textColor: "#FFFFFF",
@@ -40,10 +45,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   groceries: {
     id: "groceries",
     name: "Groceries",
-    flatBadge: "#4FD48C",
-    containerTint: "rgba(79, 212, 140, 0.18)",
-    iconColor: "#4FD48C",
-    gradient: "linear-gradient(135deg, #4FD48C, #2FA5D8)",
+    flatBadge: "#15803D",
+    containerTint: "rgba(21, 128, 61, 0.14)",
+    iconColor: "#15803D",
+    gradient: "linear-gradient(135deg, #15803D, #065F46)",
+    lucideIconName: "shopping-cart",
     materialIcon: "shopping_cart",
     icon: ShoppingCart,
     textColor: "#FFFFFF",
@@ -51,10 +57,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   travel: {
     id: "travel",
     name: "Travel & Transport",
-    flatBadge: "#799A5E",
-    containerTint: "rgba(121, 154, 94, 0.20)",
-    iconColor: "#AED18F",
-    gradient: "linear-gradient(135deg, #799A5E, #1B3706)",
+    flatBadge: "#2563EB",
+    containerTint: "rgba(37, 99, 235, 0.14)",
+    iconColor: "#2563EB",
+    gradient: "linear-gradient(135deg, #2563EB, #1E40AF)",
+    lucideIconName: "plane",
     materialIcon: "flight",
     icon: Plane,
     textColor: "#FFFFFF",
@@ -62,10 +69,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   rent: {
     id: "rent",
     name: "Rent & Housing",
-    flatBadge: "#C98A4A",
-    containerTint: "rgba(201, 138, 74, 0.18)",
-    iconColor: "#FFB4A5",
-    gradient: "linear-gradient(135deg, #C98A4A, #8C5A2B)",
+    flatBadge: "#B45309",
+    containerTint: "rgba(180, 83, 9, 0.14)",
+    iconColor: "#B45309",
+    gradient: "linear-gradient(135deg, #B45309, #78350F)",
+    lucideIconName: "home",
     materialIcon: "home",
     icon: Home,
     textColor: "#FFFFFF",
@@ -73,10 +81,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   utilities: {
     id: "utilities",
     name: "Utilities & Bills",
-    flatBadge: "#7C8898",
-    containerTint: "rgba(124, 136, 152, 0.20)",
-    iconColor: "#C1C6D7",
-    gradient: "linear-gradient(135deg, #7C8898, #4A5563)",
+    flatBadge: "#475569",
+    containerTint: "rgba(71, 85, 105, 0.16)",
+    iconColor: "#475569",
+    gradient: "linear-gradient(135deg, #475569, #1E293B)",
+    lucideIconName: "zap",
     materialIcon: "bolt",
     icon: Zap,
     textColor: "#FFFFFF",
@@ -84,10 +93,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   entertainment: {
     id: "entertainment",
     name: "Entertainment",
-    flatBadge: "#B15FC0",
-    containerTint: "rgba(177, 95, 192, 0.18)",
-    iconColor: "#E2A9F0",
-    gradient: "linear-gradient(135deg, #B15FC0, #6A4FA8)",
+    flatBadge: "#7C3AED",
+    containerTint: "rgba(124, 58, 237, 0.14)",
+    iconColor: "#7C3AED",
+    gradient: "linear-gradient(135deg, #7C3AED, #5B21B6)",
+    lucideIconName: "film",
     materialIcon: "movie",
     icon: Film,
     textColor: "#FFFFFF",
@@ -95,10 +105,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   shopping: {
     id: "shopping",
     name: "Shopping",
-    flatBadge: "#E8B368",
-    containerTint: "rgba(232, 179, 104, 0.18)",
-    iconColor: "#FFD28A",
-    gradient: "linear-gradient(135deg, #E8B368, #C67A3E)",
+    flatBadge: "#DB2777",
+    containerTint: "rgba(219, 39, 119, 0.14)",
+    iconColor: "#DB2777",
+    gradient: "linear-gradient(135deg, #DB2777, #9D174D)",
+    lucideIconName: "shopping-bag",
     materialIcon: "shopping_bag",
     icon: ShoppingBag,
     textColor: "#FFFFFF",
@@ -106,10 +117,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   health: {
     id: "health",
     name: "Health & Fitness",
-    flatBadge: "#802918",
-    containerTint: "rgba(128, 41, 24, 0.22)",
-    iconColor: "#FFB4A5",
-    gradient: "linear-gradient(135deg, #802918, #611205)",
+    flatBadge: "#0D9488",
+    containerTint: "rgba(13, 148, 136, 0.14)",
+    iconColor: "#0D9488",
+    gradient: "linear-gradient(135deg, #0D9488, #115E59)",
+    lucideIconName: "activity",
     materialIcon: "favorite",
     icon: Activity,
     textColor: "#FFFFFF",
@@ -117,10 +129,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   income: {
     id: "income",
     name: "Income & Salary",
-    flatBadge: "#AED18F",
-    containerTint: "rgba(174, 209, 143, 0.20)",
-    iconColor: "#AED18F",
-    gradient: "linear-gradient(135deg, #AED18F, #1B3706)",
+    flatBadge: "#15803D",
+    containerTint: "rgba(21, 128, 61, 0.14)",
+    iconColor: "#15803D",
+    gradient: "linear-gradient(135deg, #15803D, #047857)",
+    lucideIconName: "dollar-sign",
     materialIcon: "payments",
     icon: DollarSign,
     textColor: "#FFFFFF",
@@ -128,10 +141,11 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
   misc: {
     id: "misc",
     name: "Miscellaneous",
-    flatBadge: "#7C8898",
-    containerTint: "rgba(124, 136, 152, 0.18)",
-    iconColor: "#C1C6D7",
-    gradient: "linear-gradient(135deg, #7C8898, #4A5563)",
+    flatBadge: "#475569",
+    containerTint: "rgba(71, 85, 105, 0.16)",
+    iconColor: "#475569",
+    gradient: "linear-gradient(135deg, #475569, #334155)",
+    lucideIconName: "tag",
     materialIcon: "sell",
     icon: Tag,
     textColor: "#FFFFFF",
@@ -139,7 +153,7 @@ export const MOBILE_CATEGORIES: Record<string, MobileCategoryTheme> = {
 };
 
 /**
- * Returns the mobile category theme for any arbitrary category name.
+ * Returns the unified category theme for any arbitrary category name.
  */
 export function getMobileCategoryTheme(categoryName?: string): MobileCategoryTheme {
   if (!categoryName) return MOBILE_CATEGORIES.misc;

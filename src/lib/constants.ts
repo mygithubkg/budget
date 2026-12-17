@@ -25,37 +25,43 @@ export const SUPPORTED_CURRENCIES = [
 ];
 
 /**
- * 8-hue Categorical Palette (Muted, Archival-Ink Tones)
+ * Unified 8-hue Editorial Swiss Ledger Categorical Palette
+ * Shared across Recharts, category badges, and mobile cards.
  */
 export const LEDGER_PALETTE = [
-  "#A23B2E", // Food (stamp-red)
-  "#6B8F5E", // Groceries (sage green)
-  "#2F3F6B", // Travel (stamp-red)
-  "#7A5232", // Rent (umber brown)
-  "#5B6670", // Utilities (slate grey)
-  "#6B4C6B", // Entertain (muted plum)
-  "#C08A2E", // Shopping (ochre)
-  "#3F7368", // Health (dusty teal)
+  "#D9483B", // Food & Dining (Terracotta Crimson)
+  "#15803D", // Groceries (Botanical Green)
+  "#2563EB", // Travel & Transport (Cobalt)
+  "#B45309", // Rent & Housing (Umber Brass)
+  "#475569", // Utilities & Bills (Slate)
+  "#7C3AED", // Entertainment (Deep Violet)
+  "#DB2777", // Shopping (Berry Rose)
+  "#0D9488", // Health & Medical (Teal)
 ];
 
 export const CATEGORICAL_PALETTE = LEDGER_PALETTE;
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  Food: "#A23B2E",
-  "Food & Dining": "#A23B2E",
-  Groceries: "#6B8F5E",
-  "Travel/Transport": "#2F3F6B",
-  Travel: "#2F3F6B",
-  Rent: "#7A5232",
-  Utilities: "#5B6670",
-  Entertainment: "#6B4C6B",
-  Shopping: "#C08A2E",
-  "Health/Medical": "#3F7368",
-  Health: "#3F7368",
-  Education: "#7A5232",
-  "Salary/Income": "#8A6A2E",
-  Income: "#8A6A2E",
-  Miscellaneous: "#5B6670",
+  Food: "#D9483B",
+  "Food & Dining": "#D9483B",
+  Groceries: "#15803D",
+  "Travel/Transport": "#2563EB",
+  Travel: "#2563EB",
+  Transport: "#2563EB",
+  Rent: "#B45309",
+  Utilities: "#475569",
+  Entertainment: "#7C3AED",
+  Shopping: "#DB2777",
+  "Health/Medical": "#0D9488",
+  Health: "#0D9488",
+  Healthcare: "#0D9488",
+  Education: "#B45309",
+  "Salary/Income": "#15803D",
+  Salary: "#15803D",
+  Income: "#15803D",
+  Investment: "#2563EB",
+  Miscellaneous: "#475569",
+  General: "#475569",
 };
 
-export const DEFAULT_CATEGORY_COLOR = "#2F3F6B";
+export const DEFAULT_CATEGORY_COLOR = "#475569";

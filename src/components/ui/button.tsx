@@ -4,31 +4,33 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow hover:bg-primary/90 hover:shadow-md",
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+          "bg-negative text-white shadow-xs hover:bg-negative/90",
         outline:
-          "border border-input bg-background/50 hover:bg-accent hover:text-accent-foreground backdrop-blur-sm",
+          "border border-border bg-surface text-foreground hover:bg-surface-subtle hover:border-border-strong",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-surface-subtle text-foreground border border-border hover:bg-surface-hover",
+        ghost: "text-foreground-muted hover:bg-surface-subtle hover:text-foreground",
+        link: "text-foreground underline-offset-4 hover:underline",
         income:
-          "bg-income text-white shadow hover:bg-emerald-600 font-semibold",
+          "bg-positive text-white shadow-xs hover:bg-positive/90 font-semibold",
         expense:
-          "bg-expense text-white shadow hover:bg-rose-600 font-semibold",
+          "bg-negative text-white shadow-xs hover:bg-negative/90 font-semibold",
+        accent:
+          "bg-accent text-accent-foreground shadow-xs hover:bg-accent/90 font-semibold",
         gradient:
-          "bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white shadow-md hover:opacity-95 hover:shadow-indigo-500/25 hover:shadow-lg",
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 font-semibold",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-lg px-3 text-xs",
-        lg: "h-12 rounded-xl px-8 text-base",
+        sm: "h-9 rounded-lg px-3 text-xs",
+        lg: "h-11 rounded-xl px-6 text-sm font-semibold",
         icon: "h-10 w-10",
       },
     },

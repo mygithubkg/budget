@@ -1,19 +1,23 @@
 "use client";
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useId } from "react";
 import { Friend, FriendLedgerEntry } from "@/types";
 import { formatCurrency } from "@/lib/currency";
 import { format } from "date-fns";
 import {
-  X,
   Share2,
   Copy,
   Check,
   ExternalLink,
   MessageCircle,
-  QrCode,
-  Sparkles,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { StatementPayload } from "@/app/statement/page";
 
@@ -28,14 +32,16 @@ interface ShareStatementModalProps {
   onClose: () => void;
 }
 
-function safeBase64Encode(payload: any): string {
+function safeBase64Encode(payload: StatementPayload): string {
   try {
     const jsonStr = JSON.stringify(payload);
     const bytes = new TextEncoder().encode(jsonStr);
-    const binString = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+    const binString = Array.from(bytes, (byte) =>
+      String.fromCharCode(byte)
+    ).join("");
     const base64 = btoa(binString);
     return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  } catch (err) {
+  } catch {
     try {
       const base64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
       return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -55,13 +61,11 @@ export function ShareStatementModal({
   open,
   onClose,
 }: ShareStatementModalProps) {
+  const previewLabelId = useId();
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const [shortId, setShortId] = useState<string | null>(null);
 
-  const [isGeneratingShortId, setIsGeneratingShortId] = useState(false);
-
-  // Construct standard payload
   const payload: StatementPayload = useMemo(() => {
     return {
       owner: userName || "Account Holder",
@@ -72,7 +76,8 @@ export function ShareStatementModal({
       generatedAt: new Date().toISOString(),
       entries: (ledgerEntries || []).slice(0, 100).map((e) => ({
         id: e.id,
-        note: e.note || (e.type === "settle" ? "Settlement" : "Shared expense"),
+        note:
+          e.note || (e.type === "settle" ? "Settlement" : "Shared expense"),
         amount: Number(e.amount) || 0,
         type: e.type,
         direction: e.direction,
@@ -84,7 +89,6 @@ export function ShareStatementModal({
     };
   }, [userName, friend.name, friend.balance, currency, upiId, ledgerEntries]);
 
-  // Generate short ID via API on open once loading is complete
   useEffect(() => {
     if (!open) {
       setShortId(null);
@@ -96,7 +100,6 @@ export function ShareStatementModal({
     }
 
     let isMounted = true;
-    setIsGeneratingShortId(true);
 
     async function createShortLink() {
       try {
@@ -112,11 +115,10 @@ export function ShareStatementModal({
           }
         }
       } catch (err) {
-        console.warn("Failed to generate short ID, falling back to embedded URL:", err);
-      } finally {
-        if (isMounted) {
-          setIsGeneratingShortId(false);
-        }
+        console.warn(
+          "Failed to generate short ID, falling back to embedded URL:",
+          err
+        );
       }
     }
 
@@ -125,9 +127,8 @@ export function ShareStatementModal({
     return () => {
       isMounted = false;
     };
-  }, [open, isLoading, friend.id, ledgerEntries.length]);
+  }, [open, isLoading, payload]);
 
-  // Generate URL & Message Payload
   const { shareUrl, shareText } = useMemo(() => {
     if (!open) return { shareUrl: "", shareText: "" };
 
@@ -140,12 +141,10 @@ export function ShareStatementModal({
       ? `${origin}/statement?id=${shortId}`
       : `${origin}/statement?d=${safeBase64Encode(payload)}`;
 
-    // Prepare human-friendly WhatsApp text
     const owesYou = friend.balance > 0;
-    const youOwe = friend.balance < 0;
     const isSettled = friend.balance === 0;
 
-    let text = `🧾 *Shared Ledger Statement with ${friend.name}*\n`;
+    let text = `🧾 *Shared Expense Summary with ${friend.name}*\n`;
     text += `_From: ${userName}_\n\n`;
 
     if (ledgerEntries.length > 0) {
@@ -155,8 +154,12 @@ export function ShareStatementModal({
           entry.date instanceof Date
             ? format(entry.date, "MMM dd")
             : "Recent";
-        const sign = entry.type === "settle" ? "✓" : entry.type === "borrow" ? "−" : "+";
-        text += `• ${entry.note || "Expense"} (${entryDate}): ${sign}${formatCurrency(entry.amount, currency)}\n`;
+        const sign =
+          entry.type === "settle" ? "✓" : entry.type === "borrow" ? "−" : "+";
+        text += `• ${entry.note || "Expense"} (${entryDate}): ${sign}${formatCurrency(
+          entry.amount,
+          currency
+        )}\n`;
       });
       if (ledgerEntries.length > 6) {
         text += `• ...and ${ledgerEntries.length - 6} more entries\n`;
@@ -167,9 +170,14 @@ export function ShareStatementModal({
     if (isSettled) {
       text += `✅ *All accounts are completely settled up!*\n\n`;
     } else if (owesYou) {
-      text += `💰 *Amount Due:* ${friend.name} owes *${formatCurrency(friend.balance, currency)}*\n\n`;
+      text += `💰 *Amount Due:* ${friend.name} owes *${formatCurrency(
+        friend.balance,
+        currency
+      )}*\n\n`;
     } else {
-      text += `💸 *Amount Payable:* ${userName} owes ${friend.name} *${formatCurrency(Math.abs(friend.balance), currency)}*\n\n`;
+      text += `💸 *Amount Payable:* ${userName} owes ${
+        friend.name
+      } *${formatCurrency(Math.abs(friend.balance), currency)}*\n\n`;
     }
 
     text += `🔗 *View complete statement online:*\n${url}`;
@@ -177,27 +185,33 @@ export function ShareStatementModal({
     return { shareUrl: url, shareText: text };
   }, [open, shortId, payload, friend, ledgerEntries, currency, userName]);
 
-  if (!open) return null;
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(shareUrl);
-    setCopiedLink(true);
-    toast.success("Statement link copied to clipboard");
-    setTimeout(() => setCopiedLink(false), 2000);
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      toast.success("Statement link copied to clipboard");
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      toast.error("Could not access clipboard. Use Preview to copy the URL.");
+    }
   };
 
-  const handleCopyText = () => {
-    navigator.clipboard.writeText(shareText);
-    setCopiedText(true);
-    toast.success("Summary text copied to clipboard");
-    setTimeout(() => setCopiedText(false), 2000);
+  const handleCopyText = async () => {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopiedText(true);
+      toast.success("Summary text copied to clipboard");
+      setTimeout(() => setCopiedText(false), 2000);
+    } catch {
+      toast.error("Could not access clipboard. Select the preview text above.");
+    }
   };
 
   const handleWhatsAppShare = () => {
     const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
       shareText
     )}`;
-    window.open(waUrl, "_blank");
+    window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleNativeShare = async () => {
@@ -208,87 +222,99 @@ export function ShareStatementModal({
           text: shareText,
           url: shareUrl,
         });
-      } catch (e) {
+      } catch {
         // User dismissed share dialog
       }
     } else {
-      handleCopyLink();
+      await handleCopyLink();
     }
   };
 
-  const hasNativeShare = typeof navigator !== "undefined" && !!navigator.share;
+  const hasNativeShare =
+    typeof navigator !== "undefined" && Boolean(navigator.share);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] bg-card-bg dark:bg-[#11131A] border border-fiber-line dark:border-white/[0.08] p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-fiber-line dark:border-white/[0.06] pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-full bg-md-primary/20 text-md-primary flex items-center justify-center">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+    >
+      <DialogContent className="w-full max-w-lg rounded-2xl bg-surface border-border p-5 sm:p-6 max-h-[90dvh] flex flex-col gap-4 overflow-hidden">
+        <DialogHeader className="border-b border-border pb-3 text-left">
+          <div className="flex items-center gap-2.5 pr-6">
+            <div className="h-9 w-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0">
               <Share2 className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-display sm:font-inter text-base font-light text-ink-text dark:text-white">
-                Share Statement with {friend.name}
-              </h3>
-              <p className="text-[11px] font-mono text-muted-text">
-                Includes itemized transactions & net amount
-              </p>
+              <DialogTitle className="text-base font-semibold text-foreground">
+                Share Summary with {friend.name}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-foreground-muted mt-0.5">
+                Includes shared transactions &amp; current balance
+              </DialogDescription>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-paper-bg-subtle dark:hover:bg-white/[0.06] text-muted-text hover:text-ink-text transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        </DialogHeader>
 
         {/* Balance Preview Card */}
-        <div className="rounded-[20px] bg-paper-bg dark:bg-[#181B24] border border-fiber-line dark:border-white/[0.06] p-4 flex items-center justify-between">
+        <div className="rounded-xl bg-surface-subtle/60 border border-border p-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-mono text-muted-text uppercase tracking-wider">
+            <p className="text-xs font-mono text-foreground-muted uppercase tracking-wider">
               {friend.balance > 0
-                ? "Net to Receive"
+                ? "Owed to You"
                 : friend.balance < 0
-                ? "Net to Pay"
+                ? "You Owe"
                 : "Status"}
             </p>
             <p
-              className={`text-xl font-bold font-jetbrains-mono mt-0.5 tabular-nums ${
+              className={`text-xl font-bold font-mono mt-0.5 tabular-nums ${
                 friend.balance > 0
-                  ? "text-md-tertiary"
+                  ? "text-positive"
                   : friend.balance < 0
-                  ? "text-md-error"
-                  : "text-ink-text dark:text-white"
+                  ? "text-negative"
+                  : "text-foreground"
               }`}
             >
               {formatCurrency(Math.abs(friend.balance), currency)}
             </p>
           </div>
-          <span className="text-xs font-mono px-2.5 py-1 rounded-full border border-fiber-line dark:border-white/[0.08] text-muted-text flex items-center gap-1.5">
+          <span className="text-xs font-mono px-2.5 py-1 rounded-full border border-border bg-surface text-foreground-muted flex items-center gap-1.5 shrink-0">
             {isLoading ? (
               <>
-                <span className="h-2 w-2 rounded-full bg-indigo-400 animate-ping" />
-                <span>Loading activity...</span>
+                <span className="h-2 w-2 rounded-full bg-accent animate-ping motion-reduce:animate-none" />
+                <span>Loading...</span>
               </>
             ) : (
-              `${ledgerEntries.length} record${ledgerEntries.length === 1 ? "" : "s"}`
+              `${ledgerEntries.length} ${
+                ledgerEntries.length === 1 ? "item" : "items"
+              }`
             )}
           </span>
         </div>
 
         {/* Message Preview Box */}
         <div className="space-y-1.5 flex-1 min-h-0 flex flex-col">
-          <label className="text-[11px] font-mono uppercase tracking-wider text-muted-text px-1 flex items-center justify-between">
+          <div
+            id={previewLabelId}
+            className="text-xs font-mono uppercase tracking-wider text-foreground-muted px-1 flex items-center justify-between"
+          >
             <span>Message Preview</span>
-            {isLoading && <span className="text-[10px] text-indigo-400 font-mono">Syncing ledger...</span>}
-          </label>
-          <div className="flex-1 overflow-y-auto rounded-[16px] bg-paper-bg/60 dark:bg-black/30 border border-fiber-line dark:border-white/[0.06] p-3 text-xs font-mono text-ink-text dark:text-slate-300 whitespace-pre-wrap select-all leading-relaxed max-h-40 sm:max-h-48">
+            {isLoading && (
+              <span className="text-xs text-accent font-mono">Syncing...</span>
+            )}
+          </div>
+          <div
+            role="region"
+            aria-labelledby={previewLabelId}
+            className="flex-1 overflow-y-auto rounded-xl bg-surface-subtle/50 border border-border p-3 text-xs font-mono text-foreground whitespace-pre-wrap select-all leading-relaxed max-h-40 sm:max-h-48"
+          >
             {isLoading ? (
-              <div className="py-6 flex flex-col items-center justify-center gap-2 text-muted-text">
-                <div className="h-4 w-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-mono">Fetching latest ledger transactions...</span>
+              <div className="py-6 flex flex-col items-center justify-center gap-2 text-foreground-muted">
+                <div className="h-4 w-4 border-2 border-accent border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+                <span className="text-xs font-mono">
+                  Loading shared transactions...
+                </span>
               </div>
             ) : (
               shareText
@@ -297,27 +323,31 @@ export function ShareStatementModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="space-y-2 pt-1">
-          {/* WhatsApp Primary CTA */}
+        <div className="space-y-2 pt-1 shrink-0">
           <button
             type="button"
             disabled={isLoading}
             onClick={handleWhatsAppShare}
-            className="w-full h-11 rounded-full bg-[#25D366] hover:bg-[#20BD5A] disabled:opacity-50 disabled:cursor-not-allowed active:scale-98 text-white font-semibold text-xs font-inter flex items-center justify-center gap-2 shadow-lg shadow-[#25D366]/20 transition-all"
+            className="w-full min-h-[44px] h-11 rounded-xl bg-positive hover:bg-positive/90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-colors transition-transform cursor-pointer"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>{isLoading ? "Preparing Statement..." : "Send on WhatsApp"}</span>
+            <span>
+              {isLoading ? "Preparing Summary..." : "Send on WhatsApp"}
+            </span>
           </button>
 
-          {/* Secondary Actions */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <button
               type="button"
               disabled={isLoading}
               onClick={handleCopyLink}
-              className="h-10 rounded-full border border-fiber-line dark:border-white/[0.08] bg-paper-bg dark:bg-white/[0.04] hover:bg-paper-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-ink-text dark:text-slate-200 text-xs font-semibold font-inter flex items-center justify-center gap-1.5 transition-all"
+              className="min-h-[44px] h-10 rounded-xl border border-border bg-surface-subtle hover:bg-surface-hover disabled:opacity-50 text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              {copiedLink ? <Check className="h-3.5 w-3.5 text-md-tertiary" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedLink ? (
+                <Check className="h-3.5 w-3.5 text-positive" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
               <span>{copiedLink ? "Copied" : "Copy Link"}</span>
             </button>
 
@@ -325,9 +355,13 @@ export function ShareStatementModal({
               type="button"
               disabled={isLoading}
               onClick={handleCopyText}
-              className="h-10 rounded-full border border-fiber-line dark:border-white/[0.08] bg-paper-bg dark:bg-white/[0.04] hover:bg-paper-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-ink-text dark:text-slate-200 text-xs font-semibold font-inter flex items-center justify-center gap-1.5 transition-all"
+              className="min-h-[44px] h-10 rounded-xl border border-border bg-surface-subtle hover:bg-surface-hover disabled:opacity-50 text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              {copiedText ? <Check className="h-3.5 w-3.5 text-md-tertiary" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedText ? (
+                <Check className="h-3.5 w-3.5 text-positive" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
               <span>{copiedText ? "Copied" : "Copy Text"}</span>
             </button>
 
@@ -336,7 +370,7 @@ export function ShareStatementModal({
                 type="button"
                 disabled={isLoading}
                 onClick={handleNativeShare}
-                className="col-span-2 sm:col-span-1 h-10 rounded-full border border-fiber-line dark:border-white/[0.08] bg-paper-bg dark:bg-white/[0.04] hover:bg-paper-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-ink-text dark:text-slate-200 text-xs font-semibold font-inter flex items-center justify-center gap-1.5 transition-all"
+                className="col-span-2 sm:col-span-1 min-h-[44px] h-10 rounded-xl border border-border bg-surface-subtle hover:bg-surface-hover disabled:opacity-50 text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>More Share</span>
@@ -346,7 +380,7 @@ export function ShareStatementModal({
                 href={isLoading ? "#" : shareUrl}
                 target={isLoading ? "_self" : "_blank"}
                 rel="noreferrer"
-                className={`col-span-2 sm:col-span-1 h-10 rounded-full border border-fiber-line dark:border-white/[0.08] bg-paper-bg dark:bg-white/[0.04] hover:bg-paper-bg-subtle active:scale-95 text-ink-text dark:text-slate-200 text-xs font-semibold font-inter flex items-center justify-center gap-1.5 transition-all ${
+                className={`col-span-2 sm:col-span-1 min-h-[44px] h-10 rounded-xl border border-border bg-surface-subtle hover:bg-surface-hover text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   isLoading ? "opacity-50 pointer-events-none" : ""
                 }`}
               >
@@ -356,8 +390,8 @@ export function ShareStatementModal({
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -57,6 +57,8 @@ export interface UserProfile {
   uid: string;
   displayName: string | null;
   email: string | null;
+  photoURL?: string | null;
+  avatarId?: string | null;
   currency: string;
   createdAt: Timestamp | Date | string;
   defaultCategories?: string[];
@@ -162,6 +164,7 @@ export interface ChatMessage {
   groupId?: string;
   modelUsed?: string;
   error?: string;
+  retryPrompt?: string;
   messageType?: "standard" | "recap";
   recapData?: {
     period: "weekly" | "monthly";

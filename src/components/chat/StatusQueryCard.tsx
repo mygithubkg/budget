@@ -1,14 +1,10 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { StatusQueryResult } from "@/types";
 import { formatCurrency } from "@/lib/currency";
-import {
-  Wallet,
-  Clock,
-  Users,
-  Check,
-} from "lucide-react";
+import { Wallet, Clock, Users, Check, ArrowRight } from "lucide-react";
 import { format } from "date-fns";
 
 interface StatusQueryCardProps {
@@ -24,45 +20,46 @@ export function StatusQueryCard({
     statusData;
 
   return (
-    <div className="w-full space-y-3 pt-1 text-ink-text">
+    <div className="w-full space-y-3 pt-1 text-foreground">
       {/* 1. Balance Query View */}
       {(queryType === "balance" || (queryType === "general_summary" && balance !== undefined)) && (
-        <div className="relative rounded-lg border border-fiber-line bg-paper-bg p-3.5 pl-4">
-          {/* Margin Rule */}
+        <div className="relative rounded-xl border border-border bg-surface-subtle/60 p-4 pl-5">
           <div
-            className="absolute left-0 top-0 bottom-0 w-[2.5px]"
+            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
             style={{
-              backgroundColor: (balance || 0) >= 0 ? "var(--thrive-green)" : "var(--stamp-red)",
+              backgroundColor: (balance || 0) >= 0 ? "var(--positive)" : "var(--negative)",
             }}
           />
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-text">
-              <Wallet className="h-3.5 w-3.5 text-stamp-red" />
-              <span>Current Net Balance</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted">
+              <Wallet className="h-3.5 w-3.5 text-accent" />
+              <span>Current Balance</span>
             </div>
             <span
-              className={`font-mono text-[10px] uppercase font-bold px-1.5 py-0.2 border border-fiber-line rounded-[2px] ${
-                (balance || 0) >= 0 ? "text-thrive-green" : "text-stamp-red"
+              className={`font-mono text-xs uppercase font-semibold px-2.5 py-0.5 border rounded-full ${
+                (balance || 0) >= 0
+                  ? "text-positive bg-positive-soft border-positive/25"
+                  : "text-negative bg-negative-soft border-negative/25"
               }`}
             >
-              {(balance || 0) >= 0 ? "+ Positive" : "− Deficit"}
+              {(balance || 0) >= 0 ? "Positive" : "Negative"}
             </span>
           </div>
 
-          <div className="mt-1 font-display text-2xl sm:text-3xl font-light tracking-tight text-ink-text">
+          <div className="mt-1.5 font-mono text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
             {formatCurrency(balance || 0, currency)}
           </div>
 
           {(totalIncome !== undefined || totalExpense !== undefined) && (
-            <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-fiber-line pt-2 text-xs font-mono">
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-2.5 text-xs font-mono">
               <div>
-                <span className="text-muted-text">Income: </span>
-                <b className="text-thrive-green">+{formatCurrency(totalIncome || 0, currency)}</b>
+                <span className="text-foreground-muted">Income: </span>
+                <b className="text-positive">+{formatCurrency(totalIncome || 0, currency)}</b>
               </div>
               <div className="text-right">
-                <span className="text-muted-text">Expense: </span>
-                <b className="text-stamp-red">−{formatCurrency(totalExpense || 0, currency)}</b>
+                <span className="text-foreground-muted">Expenses: </span>
+                <b className="text-negative">−{formatCurrency(totalExpense || 0, currency)}</b>
               </div>
             </div>
           )}
@@ -71,32 +68,41 @@ export function StatusQueryCard({
 
       {/* 2. Recent Transactions List View */}
       {transactions && transactions.length > 0 && (
-        <div className="rounded-lg border border-fiber-line bg-paper-bg p-3">
-          <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-text mb-2 border-b border-fiber-line pb-1.5">
-            <Clock className="h-3.5 w-3.5 text-stamp-red" />
-            <span>Recent Ruled Entries</span>
+        <div className="rounded-xl border border-border bg-surface-subtle/60 p-3.5 space-y-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
+            <div className="flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted">
+              <Clock className="h-3.5 w-3.5 text-accent" />
+              <span>Recent Transactions</span>
+            </div>
+            <Link
+              href="/dashboard/entries"
+              className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-accent hover:underline"
+            >
+              <span>See all</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
-          <div className="divide-y divide-fiber-line">
+          <div className="divide-y divide-border">
             {transactions.map((tx, idx) => {
               const isIncome = tx.type === "income";
               const formattedDate = tx.date ? format(new Date(tx.date), "MMM d") : "";
               return (
                 <div
                   key={tx.id || idx}
-                  className="flex items-center justify-between py-1.5 text-xs font-sans"
+                  className="flex items-center justify-between py-2 text-xs"
                 >
                   <div className="truncate flex-1 min-w-0 pr-2">
-                    <span className="font-semibold text-ink-text truncate">
-                      {tx.description || "Entry"}
+                    <span className="font-semibold text-foreground truncate">
+                      {tx.description || "Transaction"}
                     </span>
-                    <div className="text-[10px] font-mono text-muted-text">
-                      {formattedDate} • {tx.category}
+                    <div className="text-xs font-mono text-foreground-muted">
+                      {formattedDate} · {tx.category}
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0 font-mono font-bold">
-                    <span className={isIncome ? "text-thrive-green" : "text-ink-text"}>
+                  <div className="text-right shrink-0 font-mono font-bold tabular-nums">
+                    <span className={isIncome ? "text-positive" : "text-foreground"}>
                       {isIncome ? "+" : "−"}
                       {formatCurrency(tx.userShare || tx.amount, currency)}
                     </span>
@@ -110,26 +116,35 @@ export function StatusQueryCard({
 
       {/* 3. Friend Debts View */}
       {friendDebts && friendDebts.length > 0 && (
-        <div className="rounded-lg border border-fiber-line bg-paper-bg p-3">
-          <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-text mb-2 border-b border-fiber-line pb-1.5">
-            <Users className="h-3.5 w-3.5 text-stamp-red" />
-            <span>Friend Balances</span>
+        <div className="rounded-xl border border-border bg-surface-subtle/60 p-3.5 space-y-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
+            <div className="flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted">
+              <Users className="h-3.5 w-3.5 text-accent" />
+              <span>Friends Balance</span>
+            </div>
+            <Link
+              href="/dashboard/friends"
+              className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-accent hover:underline"
+            >
+              <span>Manage</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
-          <div className="divide-y divide-fiber-line">
+          <div className="divide-y divide-border">
             {friendDebts.map((friend) => {
               const friendOwesYou = friend.balance > 0;
               return (
                 <div
                   key={friend.friendId}
-                  className="flex items-center justify-between py-1.5 text-xs"
+                  className="flex items-center justify-between py-2 text-xs"
                 >
-                  <span className="font-semibold text-ink-text truncate max-w-[150px]">
+                  <span className="font-semibold text-foreground truncate max-w-[160px]">
                     {friend.friendName}
                   </span>
                   <span
-                    className={`font-mono text-xs font-bold ${
-                      friendOwesYou ? "text-thrive-green" : "text-stamp-red"
+                    className={`font-mono text-xs font-bold tabular-nums ${
+                      friendOwesYou ? "text-positive" : "text-negative"
                     }`}
                   >
                     {friendOwesYou
@@ -145,9 +160,9 @@ export function StatusQueryCard({
 
       {/* Zero Debts Empty State */}
       {queryType === "friend_debts" && (!friendDebts || friendDebts.length === 0) && (
-        <div className="flex items-center gap-2 rounded-lg border border-fiber-line bg-paper-bg p-2.5 text-xs text-muted-text font-mono">
-          <Check className="h-4 w-4 text-thrive-green shrink-0" />
-          <span>All friend accounts are currently balanced and settled.</span>
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-subtle/60 p-3 text-xs text-foreground-muted font-mono">
+          <Check className="h-4 w-4 text-positive shrink-0" />
+          <span>All friend balances are settled.</span>
         </div>
       )}
     </div>
