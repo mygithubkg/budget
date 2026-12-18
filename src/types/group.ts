@@ -19,6 +19,8 @@ export interface Group {
   createdAt: Date | Timestamp | string;
   memberUids: string[];
   ghostMembers: GhostMember[];
+  totalSpend?: number;
+  myNetBalance?: number;
 }
 
 export interface GroupSplit {

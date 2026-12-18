@@ -16,11 +16,69 @@ export function StatusQueryCard({
   statusData,
   currency = "INR",
 }: StatusQueryCardProps) {
-  const { queryType, balance, totalIncome, totalExpense, transactions, friendDebts } =
-    statusData;
+  const {
+    queryType,
+    balance,
+    totalIncome,
+    totalExpense,
+    totalTransfers,
+    transactionCount,
+    periodLabel,
+    categoryFilter,
+    transactions,
+    friendDebts,
+  } = statusData;
 
   return (
     <div className="w-full space-y-3 pt-1 text-foreground">
+      {/* 0. Scoped Period / Category Summary */}
+      {queryType === "period_summary" && (
+        <div className="relative rounded-xl border border-border bg-surface-subtle/60 p-4 pl-5 space-y-2.5">
+          <div
+            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+            style={{ backgroundColor: "var(--accent)" }}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-foreground-muted">
+              <Wallet className="h-3.5 w-3.5 text-accent" />
+              <span>{periodLabel || "Selected Period"}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {categoryFilter && (
+                <span className="font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full border border-accent/30 bg-accent-soft/60 text-accent">
+                  {categoryFilter}
+                </span>
+              )}
+              {typeof transactionCount === "number" && (
+                <span className="font-mono text-xs text-foreground-muted px-2 py-0.5 rounded-full border border-border bg-surface">
+                  {transactionCount} {transactionCount === 1 ? "entry" : "entries"}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-negative tabular-nums">
+            −{formatCurrency(totalExpense || 0, currency)}
+          </div>
+
+          {!categoryFilter && (totalIncome || 0) > 0 && (
+            <div className="text-xs font-mono text-foreground-muted">
+              Period income:{" "}
+              <b className="text-positive">
+                +{formatCurrency(totalIncome || 0, currency)}
+              </b>
+            </div>
+          )}
+
+          {(totalTransfers || 0) > 0 && (
+            <p className="text-xs font-mono text-foreground-muted">
+              Excludes {formatCurrency(totalTransfers || 0, currency)} in
+              savings/transfers
+            </p>
+          )}
+        </div>
+      )}
+
       {/* 1. Balance Query View */}
       {(queryType === "balance" || (queryType === "general_summary" && balance !== undefined)) && (
         <div className="relative rounded-xl border border-border bg-surface-subtle/60 p-4 pl-5">
@@ -58,10 +116,17 @@ export function StatusQueryCard({
                 <b className="text-positive">+{formatCurrency(totalIncome || 0, currency)}</b>
               </div>
               <div className="text-right">
-                <span className="text-foreground-muted">Expenses: </span>
+                <span className="text-foreground-muted">Spend: </span>
                 <b className="text-negative">−{formatCurrency(totalExpense || 0, currency)}</b>
               </div>
             </div>
+          )}
+
+          {(totalTransfers || 0) > 0 && (
+            <p className="mt-2 text-xs font-mono text-foreground-muted">
+              Excludes {formatCurrency(totalTransfers || 0, currency)} in
+              savings/transfers
+            </p>
           )}
         </div>
       )}
@@ -93,9 +158,16 @@ export function StatusQueryCard({
                   className="flex items-center justify-between py-2 text-xs"
                 >
                   <div className="truncate flex-1 min-w-0 pr-2">
-                    <span className="font-semibold text-foreground truncate">
-                      {tx.description || "Transaction"}
-                    </span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-semibold text-foreground truncate">
+                        {tx.description || "Transaction"}
+                      </span>
+                      {tx.nature === "transfer" && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-accent-soft/60 text-accent border border-accent/25 shrink-0">
+                          Transfer
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs font-mono text-foreground-muted">
                       {formattedDate} · {tx.category}
                     </div>

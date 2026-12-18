@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 import { useGroups, useCreateGroup, useJoinGroup } from "@/hooks/useGroups";
 import { EmptyState } from "@/components/dashboard/EmptyState";
+import { formatCurrency } from "@/lib/currency";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +21,8 @@ import {
   ArrowRight,
   Loader2,
   KeyRound,
+  Search,
+  X,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -28,6 +32,10 @@ export function GroupsListView() {
   const groupNameId = useId();
   const ghostMembersId = useId();
   const inviteCodeId = useId();
+  const searchId = useId();
+
+  const { userProfile } = useAuth();
+  const currency = userProfile?.currency || "INR";
 
   const { data, isLoading } = useGroups();
   const createGroupMutation = useCreateGroup();
@@ -35,12 +43,19 @@ export function GroupsListView() {
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [groupName, setGroupName] = useState("");
   const [ghostMembersInput, setGhostMembersInput] = useState("");
   const [inviteCodeInput, setInviteCodeInput] = useState("");
 
-  const groups = data?.groups || [];
+  const groups = useMemo(() => data?.groups || [], [data?.groups]);
+
+  const filteredGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return groups;
+    return groups.filter((g) => g.name.toLowerCase().includes(q));
+  }, [groups, searchQuery]);
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,6 +141,35 @@ export function GroupsListView() {
         </div>
       </div>
 
+      {/* Group Search when > 3 groups */}
+      {groups.length > 3 && (
+        <div className="relative max-w-sm">
+          <label htmlFor={searchId} className="sr-only">
+            Search trip groups
+          </label>
+          <Search className="h-4 w-4 text-foreground-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            id={searchId}
+            type="text"
+            autoComplete="off"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search groups..."
+            className="w-full h-10 rounded-xl border border-border bg-surface pl-9 pr-9 text-base sm:text-xs text-foreground placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear group search"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-subtle cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {isLoading ? (
         <div
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
@@ -135,7 +179,7 @@ export function GroupsListView() {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-40 rounded-2xl border border-border bg-surface-subtle/60 animate-pulse motion-reduce:animate-none"
+              className="h-44 rounded-2xl border border-border bg-surface-subtle/60 animate-pulse motion-reduce:animate-none"
             />
           ))}
         </div>
@@ -147,9 +191,22 @@ export function GroupsListView() {
           actionHref=""
           onActionClick={() => setCreateModalOpen(true)}
         />
+      ) : filteredGroups.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border-strong p-8 text-center bg-surface/60 space-y-2.5">
+          <p className="text-sm font-semibold text-foreground">
+            No groups matching &ldquo;{searchQuery}&rdquo;
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="inline-flex items-center justify-center rounded-xl border border-border bg-surface hover:bg-surface-subtle px-4 min-h-[40px] text-xs font-semibold text-foreground cursor-pointer"
+          >
+            Clear search
+          </button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {groups.map((group) => {
+          {filteredGroups.map((group) => {
             const memberCount =
               (group.memberUids?.length || 0) +
               (group.ghostMembers?.length || 0);
@@ -159,6 +216,10 @@ export function GroupsListView() {
                 ? new Date(group.createdAt)
                 : (group.createdAt as { toDate?: () => Date })?.toDate?.() ||
                   new Date();
+
+            const myNet = group.myNetBalance ?? 0;
+            const totalSpend = group.totalSpend ?? 0;
+            const isSettled = Math.abs(myNet) <= 0.01;
 
             return (
               <Link
@@ -181,13 +242,40 @@ export function GroupsListView() {
                     </span>
                   </div>
 
-                  <div className="py-4 space-y-1 text-xs text-foreground-muted">
-                    <div className="flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-foreground-muted shrink-0" />
-                      <span>
-                        {group.ghostMembers?.length > 0
-                          ? `${group.memberUids.length} app users, ${group.ghostMembers.length} guests`
-                          : `${group.memberUids.length} members`}
+                  {/* Balance & Spend Preview */}
+                  <div className="py-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between rounded-xl border border-border bg-surface-subtle/50 px-3 py-2 text-xs">
+                      <span className="font-mono text-foreground-muted">
+                        Your stance
+                      </span>
+                      <span
+                        className={`font-mono font-bold tabular-nums ${
+                          isSettled
+                            ? "text-foreground-muted"
+                            : myNet > 0
+                            ? "text-positive"
+                            : "text-negative"
+                        }`}
+                      >
+                        {isSettled
+                          ? "Settled"
+                          : myNet > 0
+                          ? `Owed +${formatCurrency(myNet, currency)}`
+                          : `Owe −${formatCurrency(Math.abs(myNet), currency)}`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-foreground-muted px-0.5">
+                      <span className="flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 text-foreground-muted shrink-0" />
+                        <span>
+                          {group.ghostMembers?.length > 0
+                            ? `${group.memberUids.length} app, ${group.ghostMembers.length} guests`
+                            : `${group.memberUids.length} members`}
+                        </span>
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        Total {formatCurrency(totalSpend, currency)}
                       </span>
                     </div>
                   </div>

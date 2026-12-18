@@ -236,4 +236,33 @@ describe("Validation Schemas, Multi-Expense Breakdown & Intent Router", () => {
       "My goal is just to manage your expenses, income, and logs. We'll notify you if we add this feature in the future."
     );
   });
+
+  it("should preserve period_summary queryFilter, replyText, and rateLimitExhausted on chat responses", () => {
+    const scopedQuery = {
+      intent: "status_query" as const,
+      queryType: "period_summary" as const,
+      queryFilter: {
+        period: "this_month" as const,
+        category: "Food & Dining",
+      },
+      transactions: null,
+    };
+    const parsedScoped = chatApiResponseSchema.safeParse(scopedQuery);
+    expect(parsedScoped.success).toBe(true);
+    expect(parsedScoped.data?.queryType).toBe("period_summary");
+    expect(parsedScoped.data?.queryFilter?.period).toBe("this_month");
+    expect(parsedScoped.data?.queryFilter?.category).toBe("Food & Dining");
+
+    const quotaFallback = {
+      intent: "off_topic" as const,
+      queryType: null,
+      transactions: null,
+      replyText: "I'm getting a lot of requests right now — please try again in a minute.",
+      rateLimitExhausted: true,
+    };
+    const parsedQuota = chatApiResponseSchema.safeParse(quotaFallback);
+    expect(parsedQuota.success).toBe(true);
+    expect(parsedQuota.data?.rateLimitExhausted).toBe(true);
+    expect(parsedQuota.data?.replyText).toContain("try again in a minute");
+  });
 });

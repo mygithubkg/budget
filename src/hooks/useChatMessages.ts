@@ -67,6 +67,9 @@ export function useChatMessages() {
             id: docSnap.id,
             role: data.role,
             content: data.content,
+            imageUrl: data.imageUrl,
+            entrySource: data.entrySource,
+            receiptError: data.receiptError,
             intent: data.intent || null,
             createdAt: createdAtDate,
             expireAt: expireAtDate,
@@ -117,6 +120,11 @@ export function useChatMessages() {
       status: message.status || null,
     };
 
+    if (message.imageUrl && message.imageUrl.length <= 300_000) {
+      dataToSave.imageUrl = message.imageUrl;
+    }
+    if (message.entrySource) dataToSave.entrySource = message.entrySource;
+    if (message.receiptError) dataToSave.receiptError = message.receiptError;
     if (message.parsedData) dataToSave.parsedData = message.parsedData;
     if (message.parsedTransactions) dataToSave.parsedTransactions = message.parsedTransactions;
     if (message.statusData) dataToSave.statusData = message.statusData;

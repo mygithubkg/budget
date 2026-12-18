@@ -262,6 +262,41 @@ describe("Core Processing Engine (processMessage)", () => {
       expect(res.transactions![0].splits[0].amount).toBe(300);
     });
 
+    it("routes scoped period and category spend queries", () => {
+      const res = heuristicFallbackIntentRouter(
+        "How much did I spend on food this month?",
+        categories,
+        [],
+        "2026-08-04"
+      );
+      expect(res.intent).toBe("status_query");
+      expect(res.queryType).toBe("period_summary");
+      expect(res.queryFilter?.period).toBe("this_month");
+      expect(res.queryFilter?.category).toBe("Food & Dining");
+    });
+
+    it("preserves prior item context when resolving clarification follow-up", () => {
+      const res = heuristicFallbackIntentRouter(
+        "Split 50/50",
+        categories,
+        ["Sam"],
+        "2026-08-04",
+        [
+          { role: "user", content: "Dinner 1200 with Sam" },
+          {
+            role: "assistant",
+            content:
+              "Did you split this ₹1200 with Sam, or should I record the full ₹1200 as your own complete expense?",
+          },
+        ]
+      );
+      expect(res.intent).toBe("log_transaction");
+      expect(res.transactions).toHaveLength(1);
+      expect(res.transactions![0].description).toBe("Dinner with Sam");
+      expect(res.transactions![0].splits[0].amount).toBe(600);
+      expect(res.transactions![0].userShare).toBe(600);
+    });
+
     it("routes off-topic queries", () => {
       const res = heuristicFallbackIntentRouter(
         "Write a poem about the sunrise",

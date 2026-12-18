@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
-import { Timestamp, FieldValue } from "firebase-admin/firestore";
-import { Group } from "@/types/group";
+import { FieldValue } from "firebase-admin/firestore";
+import {
+  Group,
+  GroupMemberInfo,
+  GroupSettlement,
+  GroupTransaction,
+} from "@/types/group";
+import { calculateMemberBalances } from "@/lib/groups/debt-simplification";
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,17 +25,84 @@ export async function GET(req: NextRequest) {
       .where("memberUids", "array-contains", uid)
       .get();
 
-    const groups: Group[] = snap.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        name: data.name || "Untitled Group",
-        createdBy: data.createdBy,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
-        memberUids: data.memberUids || [],
-        ghostMembers: data.ghostMembers || [],
-      };
-    });
+    const groups: Group[] = await Promise.all(
+      snap.docs.map(async (doc) => {
+        const data = doc.data();
+        const memberUids: string[] = data.memberUids || [];
+        const ghostMembers = data.ghostMembers || [];
+
+        const [txSnap, stSnap] = await Promise.all([
+          doc.ref.collection("transactions").get(),
+          doc.ref.collection("settlements").get(),
+        ]);
+
+        const transactions: GroupTransaction[] = txSnap.docs.map((d) => {
+          const td = d.data();
+          return {
+            id: d.id,
+            groupId: doc.id,
+            description: td.description || "",
+            category: td.category || "General",
+            date: td.date,
+            totalAmount: Number(td.totalAmount) || 0,
+            paidBy: td.paidBy || "",
+            splits: td.splits || [],
+            createdAt: td.createdAt,
+          };
+        });
+
+        const settlements: GroupSettlement[] = stSnap.docs.map((d) => {
+          const sd = d.data();
+          return {
+            id: d.id,
+            groupId: doc.id,
+            fromMemberRef: sd.fromMemberRef || "",
+            toMemberRef: sd.toMemberRef || "",
+            amount: Number(sd.amount) || 0,
+            date: sd.date,
+            createdAt: sd.createdAt,
+          };
+        });
+
+        const members: GroupMemberInfo[] = [
+          ...memberUids.map((mUid) => ({
+            id: mUid,
+            name: mUid === uid ? "You" : mUid,
+            isGhost: false,
+          })),
+          ...ghostMembers.map((gm: { ghostId: string; name: string }) => ({
+            id: gm.ghostId,
+            name: gm.name,
+            isGhost: true,
+          })),
+        ];
+
+        const balances = calculateMemberBalances(
+          members,
+          transactions,
+          settlements
+        );
+        const myNetBalance =
+          balances.find((b) => b.memberRef === uid)?.netBalance || 0;
+        const totalSpend =
+          Math.round(
+            transactions.reduce((sum, t) => sum + t.totalAmount, 0) * 100
+          ) / 100;
+
+        return {
+          id: doc.id,
+          name: data.name || "Untitled Group",
+          createdBy: data.createdBy,
+          createdAt: data.createdAt?.toDate
+            ? data.createdAt.toDate().toISOString()
+            : data.createdAt,
+          memberUids,
+          ghostMembers,
+          totalSpend,
+          myNetBalance,
+        };
+      })
+    );
 
     return NextResponse.json({ groups });
   } catch (error: any) {

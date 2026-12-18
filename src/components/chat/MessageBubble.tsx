@@ -10,6 +10,7 @@ import { MultiLogStamps, LogStamp } from "./LogStamp";
 import {
   AlertCircle,
   ArrowRight,
+  Camera,
   Pencil,
   RefreshCw,
   ShieldAlert,
@@ -20,9 +21,11 @@ interface MessageBubbleProps {
   message: ChatMessage;
   currency?: string;
   retryPrompt?: string;
+  receiptImageUrl?: string;
   onConfirm: (messageId: string, finalList: ParsedExpense[]) => Promise<void>;
   onCancel: (messageId: string) => void;
   onRetry?: (text: string) => void;
+  onRetakeReceipt?: () => void;
   onEditPrompt?: (text: string) => void;
   onQuickPrompt?: (text: string, autoSubmit?: boolean) => void;
   isSaving?: boolean;
@@ -32,9 +35,11 @@ export function MessageBubble({
   message,
   currency = "INR",
   retryPrompt,
+  receiptImageUrl,
   onConfirm,
   onCancel,
   onRetry,
+  onRetakeReceipt,
   onEditPrompt,
   onQuickPrompt,
   isSaving,
@@ -99,6 +104,7 @@ export function MessageBubble({
           <ConfirmationCard
             transactions={message.parsedTransactions || undefined}
             parsedData={message.parsedData || undefined}
+            receiptImageUrl={receiptImageUrl}
             currency={currency}
             onConfirm={(finalList) => onConfirm(message.id, finalList)}
             onCancel={() => onCancel(message.id)}
@@ -152,9 +158,10 @@ export function MessageBubble({
                 {message.content || "Could not process message."}
               </span>
             </div>
-            {effectiveRetryPrompt && (onRetry || onEditPrompt) && (
+            {(effectiveRetryPrompt && (onRetry || onEditPrompt)) ||
+            (message.receiptError && (onRetakeReceipt || onEditPrompt)) ? (
               <div className="flex flex-wrap items-center gap-2 pl-6">
-                {onRetry && (
+                {effectiveRetryPrompt && onRetry && (
                   <button
                     type="button"
                     className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-negative/30 bg-surface px-3 py-1 text-xs font-mono font-semibold text-negative hover:bg-surface-subtle transition-colors cursor-pointer"
@@ -164,18 +171,32 @@ export function MessageBubble({
                     <span>Retry</span>
                   </button>
                 )}
+                {message.receiptError && onRetakeReceipt && (
+                  <button
+                    type="button"
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-negative/30 bg-surface px-3 py-1 text-xs font-mono font-semibold text-negative hover:bg-surface-subtle transition-colors cursor-pointer"
+                    onClick={onRetakeReceipt}
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>Retake / Upload</span>
+                  </button>
+                )}
                 {onEditPrompt && (
                   <button
                     type="button"
                     className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1 text-xs font-mono font-medium text-foreground hover:bg-surface-subtle transition-colors cursor-pointer"
-                    onClick={() => onEditPrompt(effectiveRetryPrompt)}
+                    onClick={() =>
+                      onEditPrompt(effectiveRetryPrompt || "Spent  on ")
+                    }
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    <span>Edit in box</span>
+                    <span>
+                      {message.receiptError ? "Enter manually" : "Edit in box"}
+                    </span>
                   </button>
                 )}
               </div>
-            )}
+            ) : null}
           </div>
         ) : (
           <div className="w-full space-y-2">
@@ -201,8 +222,33 @@ export function MessageBubble({
                 ) : null}
               </div>
             )}
-            <div className="text-sm text-foreground leading-relaxed pl-1 space-y-1.5">
+            <div className="text-sm text-foreground leading-relaxed pl-1 space-y-2">
               <p className="whitespace-pre-wrap break-words">{message.content}</p>
+              {message.status === "clarification" && onQuickPrompt && (
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onQuickPrompt("Split 50/50", true)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-xs font-mono font-medium text-accent transition-colors cursor-pointer"
+                  >
+                    Split 50/50
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onQuickPrompt("All mine", true)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-xs font-mono font-medium text-foreground transition-colors cursor-pointer"
+                  >
+                    All mine
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onQuickPrompt("Split with ", false)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-border bg-surface-subtle hover:bg-surface text-xs font-mono font-medium text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
+                  >
+                    Custom share
+                  </button>
+                </div>
+              )}
               {message.status === "confirmed" && (
                 <Link
                   href="/dashboard/entries"

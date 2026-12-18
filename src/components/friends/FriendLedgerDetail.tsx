@@ -1,24 +1,38 @@
 "use client";
 
-import React from "react";
+import React, { useId, useState } from "react";
 import Link from "next/link";
-import { Friend } from "@/types";
-import { useFriendLedger } from "@/hooks/useFriends";
+import { Friend, FriendLedgerEntry } from "@/types";
+import {
+  useDeleteFriend,
+  useDeleteSettlement,
+  useFriendLedger,
+  useRenameFriend,
+} from "@/hooks/useFriends";
 import { formatCurrency } from "@/lib/currency";
 import { format } from "date-fns";
 import {
+  ArrowUpRight,
   Calendar,
+  Check,
   History,
+  Pencil,
+  Plus,
+  RotateCcw,
   Share2,
-  Sparkles,
+  Trash2,
   UserCheck,
+  X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 interface FriendLedgerDetailProps {
   friend: Friend;
   currency: string;
   onSettle: () => void;
   onShare: () => void;
+  onQuickLog: () => void;
+  onFriendDeleted?: () => void;
   inSheet?: boolean;
 }
 
@@ -27,9 +41,71 @@ export function FriendLedgerDetail({
   currency,
   onSettle,
   onShare,
+  onQuickLog,
+  onFriendDeleted,
   inSheet = false,
 }: FriendLedgerDetailProps) {
+  const renameInputId = useId();
   const { data: ledger = [], isLoading } = useFriendLedger(friend.id);
+  const deleteSettlementMutation = useDeleteSettlement();
+  const renameFriendMutation = useRenameFriend();
+  const deleteFriendMutation = useDeleteFriend();
+
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState(friend.name);
+  const [confirmDeleteFriend, setConfirmDeleteFriend] = useState(false);
+  const [confirmReverseId, setConfirmReverseId] = useState<string | null>(null);
+
+  const isSettled = Math.abs(friend.balance) <= 0.005;
+
+  const handleSaveRename = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = nameDraft.trim();
+    if (!trimmed || trimmed === friend.name) {
+      setIsRenaming(false);
+      return;
+    }
+    try {
+      await renameFriendMutation.mutateAsync({
+        friendId: friend.id,
+        newName: trimmed,
+      });
+      toast.success(`Renamed friend to ${trimmed}`);
+      setIsRenaming(false);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Could not rename friend";
+      toast.error(msg);
+    }
+  };
+
+  const handleDeleteFriend = async () => {
+    try {
+      await deleteFriendMutation.mutateAsync({ friendId: friend.id });
+      toast.success(`Removed ${friend.name} from friends`);
+      setConfirmDeleteFriend(false);
+      onFriendDeleted?.();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Could not remove friend";
+      toast.error(msg);
+    }
+  };
+
+  const handleReverseSettlement = async (entry: FriendLedgerEntry) => {
+    try {
+      await deleteSettlementMutation.mutateAsync({
+        friendId: friend.id,
+        entry,
+      });
+      toast.success("Settlement reversed and balance restored");
+      setConfirmReverseId(null);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Could not reverse settlement";
+      toast.error(msg);
+    }
+  };
 
   return (
     <div className="flex-1 flex flex-col space-y-4 min-h-0">
@@ -43,26 +119,113 @@ export function FriendLedgerDetail({
           <div className="h-11 w-11 rounded-xl border border-border bg-surface-subtle flex items-center justify-center font-mono text-sm font-bold text-foreground shrink-0">
             {friend.name.slice(0, 2).toUpperCase()}
           </div>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-foreground truncate">
-              {friend.name}
-            </h2>
-            <p className="text-xs text-foreground-muted truncate">
-              Shared transactions &amp; payment history
-            </p>
+          <div className="min-w-0 flex-1">
+            {isRenaming ? (
+              <form
+                onSubmit={handleSaveRename}
+                className="flex items-center gap-1.5"
+              >
+                <label htmlFor={renameInputId} className="sr-only">
+                  Friend name
+                </label>
+                <input
+                  id={renameInputId}
+                  type="text"
+                  autoComplete="off"
+                  autoFocus
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  className="h-9 rounded-lg border border-border bg-surface-subtle/60 px-2.5 text-sm font-semibold text-foreground focus:border-accent focus:outline-none w-36 sm:w-44"
+                />
+                <button
+                  type="submit"
+                  disabled={renameFriendMutation.isPending}
+                  aria-label="Save friend name"
+                  className="h-9 w-9 flex items-center justify-center rounded-lg bg-primary text-primary-foreground cursor-pointer disabled:opacity-50"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRenaming(false);
+                    setNameDraft(friend.name);
+                  }}
+                  aria-label="Cancel rename"
+                  className="h-9 w-9 flex items-center justify-center rounded-lg border border-border bg-surface text-foreground-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-base font-semibold text-foreground truncate">
+                  {friend.name}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNameDraft(friend.name);
+                    setIsRenaming(true);
+                  }}
+                  aria-label={`Rename ${friend.name}`}
+                  title="Rename friend"
+                  className="h-7 w-7 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-subtle transition-colors cursor-pointer shrink-0"
+                >
+                  <Pencil className="h-3 w-3" />
+                </button>
+                {isSettled && !confirmDeleteFriend && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteFriend(true)}
+                    aria-label={`Remove ${friend.name}`}
+                    title="Remove settled friend"
+                    className="h-7 w-7 flex items-center justify-center rounded-lg text-foreground-muted hover:text-negative hover:bg-negative-soft transition-colors cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {confirmDeleteFriend ? (
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-xs font-mono text-negative">
+                  Remove {friend.name}?
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDeleteFriend}
+                  disabled={deleteFriendMutation.isPending}
+                  className="px-2 py-0.5 rounded-md bg-negative text-white text-xs font-semibold cursor-pointer"
+                >
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteFriend(false)}
+                  className="px-2 py-0.5 rounded-md border border-border text-xs text-foreground-muted cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-foreground-muted truncate">
+                Shared transactions &amp; payment history
+              </p>
+            )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Link
-            href={`/chat?prefill=${encodeURIComponent(
-              `Split expense with ${friend.name} `
-            )}`}
-            className="min-h-[40px] px-3 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors"
+          <button
+            type="button"
+            onClick={onQuickLog}
+            className="min-h-[40px] px-3 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5 text-accent" />
-            <span>Split</span>
-          </Link>
+            <Plus className="h-3.5 w-3.5 text-accent" />
+            <span>Log Split / IOU</span>
+          </button>
 
           <button
             type="button"
@@ -73,7 +236,7 @@ export function FriendLedgerDetail({
             <span>Share Summary</span>
           </button>
 
-          {friend.balance !== 0 && (
+          {!isSettled && (
             <button
               type="button"
               onClick={onSettle}
@@ -161,12 +324,19 @@ export function FriendLedgerDetail({
                   : new Date(entry.date as unknown as string);
               const formattedDate = format(entryDate, "dd MMM yyyy, h:mm a");
 
+              const canReverseSettle =
+                isSettle &&
+                Boolean(entry.id) &&
+                (typeof entry.appliedDelta === "number" || !isSettled);
+              const isConfirmingReverse =
+                Boolean(entry.id) && confirmReverseId === entry.id;
+
               return (
                 <div
                   key={entry.id}
                   className="flex items-center justify-between gap-3 py-3 px-2 text-xs hover:bg-surface-subtle/60 transition-colors rounded-xl"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 font-semibold text-foreground flex-wrap">
                       {isSettle ? (
                         <span className="font-mono text-info text-xs uppercase border border-info/25 bg-info-soft px-2 py-0.5 rounded-full shrink-0">
@@ -185,25 +355,75 @@ export function FriendLedgerDetail({
                         {entry.note || "Transaction"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs font-mono text-foreground-muted pt-1">
-                      <Calendar className="h-3 w-3 shrink-0" />
-                      <span>{formattedDate}</span>
+                    <div className="flex items-center gap-2.5 text-xs font-mono text-foreground-muted pt-1 flex-wrap">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3 shrink-0" />
+                        <span>{formattedDate}</span>
+                      </span>
+
+                      {entry.transactionId && (
+                        <Link
+                          href="/dashboard/entries"
+                          className="inline-flex items-center gap-0.5 text-accent hover:underline"
+                        >
+                          <span>Ledger</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </Link>
+                      )}
                     </div>
                   </div>
 
-                  <div className="text-right font-mono font-bold text-sm tabular-nums shrink-0">
-                    <span
-                      className={
-                        isSettle
-                          ? "text-info"
-                          : isBorrow
-                          ? "text-negative"
-                          : "text-positive"
-                      }
-                    >
-                      {isSettle ? "" : isBorrow ? "−" : "+"}
-                      {formatCurrency(entry.amount, currency)}
-                    </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-right font-mono font-bold text-sm tabular-nums">
+                      <span
+                        className={
+                          isSettle
+                            ? "text-info"
+                            : isBorrow
+                            ? "text-negative"
+                            : "text-positive"
+                        }
+                      >
+                        {isSettle ? "" : isBorrow ? "−" : "+"}
+                        {formatCurrency(entry.amount, currency)}
+                      </span>
+                    </div>
+
+                    {canReverseSettle &&
+                      (isConfirmingReverse ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleReverseSettlement(entry)}
+                            disabled={deleteSettlementMutation.isPending}
+                            className="min-h-[32px] px-2 rounded-lg bg-negative text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            Undo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmReverseId(null)}
+                            className="min-h-[32px] px-2 rounded-lg border border-border bg-surface text-xs text-foreground-muted cursor-pointer"
+                          >
+                            Keep
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmReverseId(entry.id || null)
+                          }
+                          aria-label={`Reverse settlement of ${formatCurrency(
+                            entry.amount,
+                            currency
+                          )}`}
+                          title="Reverse / undo settlement"
+                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-foreground-muted hover:text-negative hover:bg-negative-soft transition-colors cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </button>
+                      ))}
                   </div>
                 </div>
               );

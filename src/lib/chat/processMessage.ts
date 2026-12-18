@@ -7,10 +7,13 @@ import {
   OFF_TOPIC_RESPONSE,
 } from "@/lib/validations";
 import { findSimilarCategory } from "@/lib/category-utils";
+import { classifyTxNature } from "@/lib/transactions/nature";
 import { DEFAULT_CATEGORIES } from "@/lib/constants";
 import {
   ChatIntent,
   StatusQueryType,
+  StatusQueryPeriod,
+  StatusQueryFilter,
   StatusQueryResult,
   StatusTransactionSummary,
   StatusFriendDebtSummary,
@@ -22,6 +25,7 @@ export interface ProcessMessageOptions {
   friendList?: string[];
   todayDate?: string;
   currency?: string;
+  skipServerStatusResolution?: boolean;
 }
 
 /**
@@ -114,7 +118,12 @@ Your job is to parse messages into structured finance logs or answer status quer
       "clarificationQuestion": string | null
     }
   ] | null,
-  "queryType": "balance" | "last_transactions" | "friend_debts" | "general_summary" | null
+  "queryType": "balance" | "last_transactions" | "friend_debts" | "general_summary" | "period_summary" | null,
+  "queryFilter": {
+    "period": "today" | "this_week" | "last_week" | "this_month" | "last_month" | "all" | null,
+    "category": string | null,
+    "friendName": string | null
+  } | null
 }
 
 Existing categories: ${JSON.stringify(categoryList)}
@@ -135,7 +144,12 @@ CRITICAL RULES:
    - When the user owes a friend (e.g., "I owe 500 to Sam", "I owe my friend Rohit 300 for lunch", "Sam paid 500 for dinner for me", "Borrowed 500 from Sam"):
      Set split "direction": "i_owe_them". The transaction is an expense of that amount with userShare = totalAmount and split = [{ "friendName": "Sam", "amount": 500, "direction": "i_owe_them" }].
    - If the user says "Spent 250 on coffee with Sam" with no split amount, return 1 transaction with "needsClarification": true, "clarificationQuestion": "Did you split this ₹250 with Sam (e.g., does Sam owe you a share), or should I record the full ₹250 as your own complete expense?".
-6. STATUS QUERIES: If asking for balance, last transactions, friend debts, or summary, set "transactions": null and "queryType" to the appropriate value.
+6. STATUS QUERIES:
+   - For overall net balance -> queryType: "balance".
+   - For recent ledger entries -> queryType: "last_transactions".
+   - For friend debts -> queryType: "friend_debts".
+   - For broad summary -> queryType: "general_summary".
+   - For time- or category-scoped questions (e.g. "How much did I spend on Food this month?", "Last week's spending") -> set "transactions": null, "queryType": "period_summary", and set "queryFilter": { "period": ..., "category": matchedCategoryOrNull, "friendName": matchedFriendOrNull }.
 
 FEW-SHOT EXAMPLES:
 Input: "spent 500 on food, 300 on mattress and 100 on cake today"
@@ -288,13 +302,31 @@ Output:
   }
 
   if (intent === "status_query" && parsedApiResult.queryType) {
-    const statusData = await resolveStatusQueryData(uid, parsedApiResult.queryType);
+    const queryFilter = parsedApiResult.queryFilter || null;
+    if (options?.skipServerStatusResolution) {
+      return {
+        intent: "status_query",
+        transactions: null,
+        queryType: parsedApiResult.queryType,
+        queryFilter,
+        statusData: null,
+        replyText: "",
+        modelUsed,
+      };
+    }
+
+    const statusData = await resolveStatusQueryData(
+      uid,
+      parsedApiResult.queryType,
+      queryFilter || undefined
+    );
     const replyText = formatStatusQueryText(statusData, currency);
 
     return {
       intent: "status_query",
       transactions: null,
       queryType: parsedApiResult.queryType,
+      queryFilter,
       statusData,
       replyText,
       modelUsed,
@@ -346,15 +378,48 @@ Output:
  */
 async function resolveStatusQueryData(
   uid: string,
-  queryType: StatusQueryType
+  queryType: StatusQueryType,
+  queryFilter?: StatusQueryFilter
 ): Promise<StatusQueryResult> {
   let totalIncome = 0;
   let totalExpense = 0;
+  let totalTransfers = 0;
+  let transactionCount = 0;
   const recentTxList: StatusTransactionSummary[] = [];
   const outstandingFriends: StatusFriendDebtSummary[] = [];
 
+  const now = new Date();
+  const period = queryFilter?.period || (queryType === "period_summary" ? "this_month" : "all");
+  const categoryFilter = queryFilter?.category || null;
+
+  const isInPeriod = (d: Date) => {
+    if (!period || period === "all") return true;
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (period === "today") return d >= startOfToday;
+    if (period === "this_week") {
+      const weekStart = new Date(startOfToday);
+      weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+      return d >= weekStart;
+    }
+    if (period === "last_week") {
+      const thisWeekStart = new Date(startOfToday);
+      thisWeekStart.setDate(thisWeekStart.getDate() - thisWeekStart.getDay());
+      const lastWeekStart = new Date(thisWeekStart);
+      lastWeekStart.setDate(lastWeekStart.getDate() - 7);
+      return d >= lastWeekStart && d < thisWeekStart;
+    }
+    if (period === "this_month") {
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    }
+    if (period === "last_month") {
+      const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      return d.getFullYear() === prev.getFullYear() && d.getMonth() === prev.getMonth();
+    }
+    return true;
+  };
+
   try {
-    // 1. Fetch all user transactions to compute accurate all-time totals
+    // 1. Fetch all user transactions to compute totals
     const txSnap = await adminDb
       .collection("users")
       .doc(uid)
@@ -362,30 +427,56 @@ async function resolveStatusQueryData(
       .orderBy("date", "desc")
       .get();
 
-    txSnap.docs.forEach((docSnap, idx) => {
+    txSnap.docs.forEach((docSnap) => {
       const data = docSnap.data();
       const amt = Number(data.amount) || 0;
-      const userShare = data.userShare !== undefined && data.userShare !== null ? Number(data.userShare) : amt;
+      const userShare =
+        data.userShare !== undefined && data.userShare !== null
+          ? Number(data.userShare)
+          : amt;
       const type = data.type === "income" ? "income" : "expense";
+      const category = data.category || "Miscellaneous";
+      const dateVal = data.date?.toDate
+        ? data.date.toDate()
+        : new Date(data.date || Date.now());
+      const txNature = classifyTxNature({
+        type,
+        nature: data.nature,
+        category,
+        description: data.description,
+      });
 
-      if (type === "income") {
+      if (queryType === "period_summary") {
+        if (!isInPeriod(dateVal)) return;
+        if (
+          categoryFilter &&
+          category.toLowerCase() !== categoryFilter.toLowerCase()
+        ) {
+          return;
+        }
+      }
+
+      transactionCount += 1;
+      if (txNature === "income") {
         totalIncome += amt;
+      } else if (txNature === "transfer") {
+        totalTransfers += userShare;
       } else {
         totalExpense += userShare;
       }
 
-      if (idx < 5) {
-        const dateVal = data.date?.toDate
-          ? data.date.toDate()
-          : new Date(data.date || Date.now());
+      if (recentTxList.length < 5) {
         recentTxList.push({
           id: docSnap.id,
           description: data.description || "Transaction",
-          category: data.category || "Miscellaneous",
+          category,
           amount: amt,
           userShare,
           type,
-          date: isNaN(dateVal.getTime()) ? String(data.date).slice(0, 10) : dateVal.toISOString().split("T")[0],
+          nature: txNature,
+          date: isNaN(dateVal.getTime())
+            ? String(data.date).slice(0, 10)
+            : dateVal.toISOString().split("T")[0],
         });
       }
     });
@@ -420,6 +511,21 @@ async function resolveStatusQueryData(
       balance: currentBalance,
       totalIncome,
       totalExpense,
+      totalTransfers,
+    };
+  }
+
+  if (queryType === "period_summary") {
+    return {
+      queryType: "period_summary",
+      balance: currentBalance,
+      totalIncome,
+      totalExpense,
+      totalTransfers,
+      transactionCount,
+      categoryFilter,
+      filter: queryFilter || { period, category: categoryFilter },
+      transactions: recentTxList,
     };
   }
 
@@ -443,6 +549,7 @@ async function resolveStatusQueryData(
     balance: currentBalance,
     totalIncome,
     totalExpense,
+    totalTransfers,
     transactions: recentTxList.slice(0, 3),
     friendDebts: outstandingFriends.slice(0, 2),
   };
@@ -601,16 +708,39 @@ export function extractMultiExpenseItems(
 
 function formatFallbackResponse(
   intent: "log_transaction" | "status_query" | "off_topic",
-  queryType: "balance" | "last_transactions" | "friend_debts" | "general_summary" | null = null,
-  transactions: ParsedExpenseData[] | null = null
+  queryType: StatusQueryType | null = null,
+  transactions: ParsedExpenseData[] | null = null,
+  queryFilter: StatusQueryFilter | null = null
 ): ChatApiResponse {
   return {
     intent,
     queryType,
+    queryFilter,
     transactions,
     transaction: transactions && transactions.length > 0 ? transactions[0] : null,
     modelUsed: "heuristic-fallback",
+    replyText: null,
+    rateLimitExhausted: false,
   };
+}
+
+function inferClarifiedDescription(
+  conversationHistory: { role: string; content: string }[],
+  friendName: string
+): string {
+  const prevUserMsgs = conversationHistory.filter((m) => m.role === "user");
+  const priorMsg = prevUserMsgs[prevUserMsgs.length - 1]?.content || "";
+  const cleaned = priorMsg
+    .replace(/(?:rs\.?|inr|₹|\$)?\s*\d+(?:\.\d{1,2})?/gi, "")
+    .replace(/\b(spent|paid|bought|for|on|with|today|yesterday)\b/gi, " ")
+    .replace(new RegExp(`\\b${friendName}\\b`, "gi"), " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned) {
+    const titled = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    return `${titled} with ${friendName}`;
+  }
+  return `Shared expense with ${friendName}`;
 }
 
 export function heuristicFallbackIntentRouter(
@@ -640,6 +770,7 @@ export function heuristicFallbackIntentRouter(
 
     const amount = prevAmtMatch ? parseFloat(prevAmtMatch[1]) : 250;
     const friendName = prevFriendMatch ? prevFriendMatch[1] : "Friend";
+    const resolvedDesc = inferClarifiedDescription(conversationHistory, friendName);
 
     if (/(split|equal|50\/50|half|yes|split it)/i.test(lower)) {
       const half = Math.round((amount / 2) * 100) / 100;
@@ -649,7 +780,7 @@ export function heuristicFallbackIntentRouter(
           nature: "spend",
           totalAmount: amount,
           userShare: amount - half,
-          description: `Coffee with ${friendName}`,
+          description: resolvedDesc,
           category: "Food & Dining",
           date: todayDate,
           splits: [{ friendName, amount: half, direction: "they_owe_me" }],
@@ -668,7 +799,7 @@ export function heuristicFallbackIntentRouter(
           nature: "spend",
           totalAmount: amount,
           userShare: Math.max(0, amount - friendAmt),
-          description: `Coffee with ${friendName}`,
+          description: resolvedDesc,
           category: "Food & Dining",
           date: todayDate,
           splits: [{ friendName, amount: friendAmt, direction: "they_owe_me" }],
@@ -685,7 +816,7 @@ export function heuristicFallbackIntentRouter(
           nature: "spend",
           totalAmount: amount,
           userShare: amount,
-          description: `Coffee with ${friendName}`,
+          description: resolvedDesc,
           category: "Food & Dining",
           date: todayDate,
           splits: [],
@@ -696,7 +827,39 @@ export function heuristicFallbackIntentRouter(
     }
   }
 
-  // 1. Status query checks
+  // 1. Scoped Period / Category Status Query checks
+  const isQuestionPhrase =
+    /(\bhow much\b|\btotal\b|\bspend(?:ing)?\b|\bspent\b|\bsummary\b|\bshow\b)/i.test(
+      lower
+    ) && !/\bspent\s+\d+|\bpaid\s+\d+/i.test(lower);
+
+  let matchedPeriod: StatusQueryPeriod | null = null;
+  if (/\btoday\b/i.test(lower)) matchedPeriod = "today";
+  else if (/\bthis week\b/i.test(lower)) matchedPeriod = "this_week";
+  else if (/\blast week\b/i.test(lower)) matchedPeriod = "last_week";
+  else if (/\bthis month\b/i.test(lower)) matchedPeriod = "this_month";
+  else if (/\blast month\b/i.test(lower)) matchedPeriod = "last_month";
+
+  const matchedCategory =
+    categoryList.find((c) => lower.includes(c.toLowerCase())) ||
+    (lower.includes("food") || lower.includes("dining")
+      ? "Food & Dining"
+      : lower.includes("shopping")
+        ? "Shopping"
+        : lower.includes("bill") || lower.includes("utilities")
+          ? "Bills & Utilities"
+          : lower.includes("transport") || lower.includes("travel")
+            ? "Transportation"
+            : null);
+
+  if (isQuestionPhrase && (matchedPeriod || matchedCategory)) {
+    return formatFallbackResponse("status_query", "period_summary", null, {
+      period: matchedPeriod || "this_month",
+      category: matchedCategory,
+    });
+  }
+
+  // 1b. Classic Status query checks
   if (
     /(\bbalance\b|\bnet worth\b|\bhow much.*(?:have|left|money)\b|\bcurrent balance\b)/i.test(
       lower

@@ -16,7 +16,8 @@ export async function POST(req: NextRequest) {
         const decoded = await adminAuth.verifyIdToken(idToken);
         userId = decoded.uid;
       } catch (authErr) {
-        console.warn("Token verification skipped or failed in development:", authErr);
+        console.warn("Invalid Bearer token on /api/chat:", authErr);
+        return NextResponse.json({ error: "Invalid auth token" }, { status: 401 });
       }
     }
 
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
         categoryList,
         friendList,
         todayDate,
+        skipServerStatusResolution: true,
       }
     );
 
@@ -54,6 +56,7 @@ export async function POST(req: NextRequest) {
           ? result.transactions[0]
           : null,
       queryType: result.queryType,
+      queryFilter: result.queryFilter || null,
       modelUsed: result.modelUsed,
       rateLimitExhausted: result.rateLimitExhausted,
       replyText: result.replyText,

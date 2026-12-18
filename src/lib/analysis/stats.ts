@@ -19,6 +19,9 @@ import {
   addDays,
 } from "date-fns";
 import { formatCurrency } from "@/lib/currency";
+import { classifyTxNature } from "@/lib/transactions/nature";
+
+export { classifyTxNature };
 
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -62,25 +65,6 @@ function isDiscretionary(category: string): boolean {
   if (!category) return false;
   const lower = category.toLowerCase();
   return DISCRETIONARY_CATEGORY_KEYWORDS.some((kw) => lower.includes(kw));
-}
-
-/**
- * Classifies transaction nature as spend, transfer, or income.
- * Uses explicit field or fallback heuristics for older/unclassified transactions.
- */
-export function classifyTxNature(tx: RawTxDoc): "spend" | "transfer" | "income" {
-  if (tx.nature) return tx.nature;
-  if (tx.type === "income") return "income";
-
-  const text = `${tx.description || ""} ${tx.category || ""}`.toLowerCase();
-  const isTransfer =
-    /savings|emergency fund|transfer|minimum balance|fixed deposit|\bfd\b|recurring deposit|\brd\b|invested in|mutual fund|\bsip\b|self transfer|to savings|bank minimum/i.test(
-      text
-    ) ||
-    /savings|transfers|investment/i.test(tx.category || "");
-
-  if (isTransfer) return "transfer";
-  return "spend";
 }
 
 /**

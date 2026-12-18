@@ -19,11 +19,14 @@ import {
 import { useChatMessages } from "@/hooks/useChatMessages";
 import {
   ParsedExpense,
+  StatusQueryType,
+  StatusQueryFilter,
   StatusQueryResult,
   StatusTransactionSummary,
   StatusFriendDebtSummary,
   Transaction,
 } from "@/types";
+import { classifyTxNature } from "@/lib/transactions/nature";
 import { MessageBubble } from "./MessageBubble";
 import { VoiceInputButton } from "./VoiceInputButton";
 import Link from "next/link";
@@ -46,6 +49,13 @@ import {
 import { formatCurrency } from "@/lib/currency";
 import { OFF_TOPIC_RESPONSE, ChatApiResponse } from "@/lib/validations";
 import {
+  isSameDay,
+  isSameWeek,
+  isSameMonth,
+  subWeeks,
+  subMonths,
+} from "date-fns";
+import {
   useSpeechRecognition,
   DEFAULT_SPEECH_LANG,
 } from "@/hooks/useSpeechRecognition";
@@ -54,6 +64,7 @@ import { toast } from "sonner";
 
 const QUICK_STATUS_PROMPTS = [
   { label: "Balance", query: "What is my current balance?" },
+  { label: "This month", query: "How much did I spend this month?" },
   { label: "Recent", query: "Show recent transactions" },
   { label: "Who owes me?", query: "Who owes me money?" },
 ];
@@ -81,6 +92,7 @@ export function ChatInterface() {
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [isNearBottom, setIsNearBottom] = useState(true);
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
@@ -173,26 +185,65 @@ export function ChatInterface() {
    * Status Query Handler
    */
   const handleStatusQuery = async (
-    queryType:
-      | "balance"
-      | "last_transactions"
-      | "friend_debts"
-      | "general_summary"
+    queryType: StatusQueryType,
+    queryFilter?: StatusQueryFilter | null
   ): Promise<{ content: string; statusData: StatusQueryResult }> => {
     const currency = userProfile?.currency || "INR";
+    const now = new Date();
+    const period =
+      queryFilter?.period || (queryType === "period_summary" ? "this_month" : "all");
+    const categoryFilter = queryFilter?.category || null;
+
+    const periodLabels: Record<string, string> = {
+      today: "Today",
+      this_week: "This Week",
+      last_week: "Last Week",
+      this_month: "This Month",
+      last_month: "Last Month",
+      all: "All Time",
+    };
+
+    const matchesPeriod = (txDate: Date) => {
+      if (period === "all") return true;
+      if (period === "today") return isSameDay(txDate, now);
+      if (period === "this_week") return isSameWeek(txDate, now);
+      if (period === "last_week") return isSameWeek(txDate, subWeeks(now, 1));
+      if (period === "this_month") return isSameMonth(txDate, now);
+      if (period === "last_month") return isSameMonth(txDate, subMonths(now, 1));
+      return true;
+    };
+
+    const scopeTransactions =
+      queryType === "period_summary"
+        ? allTransactions.filter((t) => {
+            const d = t.date instanceof Date ? t.date : new Date(t.date);
+            if (!matchesPeriod(d)) return false;
+            if (
+              categoryFilter &&
+              (t.category || "").toLowerCase() !== categoryFilter.toLowerCase()
+            ) {
+              return false;
+            }
+            return true;
+          })
+        : allTransactions;
 
     let totalIncome = 0;
     let totalExpense = 0;
-    allTransactions.forEach((t) => {
-      if (t.type === "income") {
+    let totalTransfers = 0;
+    scopeTransactions.forEach((t) => {
+      const txNature = classifyTxNature(t);
+      if (txNature === "income") {
         totalIncome += t.amount;
+      } else if (txNature === "transfer") {
+        totalTransfers += t.userShare ?? t.amount;
       } else {
-        totalExpense += t.userShare;
+        totalExpense += t.userShare ?? t.amount;
       }
     });
     const currentBalance = totalIncome - totalExpense;
 
-    const recentTxList: StatusTransactionSummary[] = allTransactions
+    const recentTxList: StatusTransactionSummary[] = scopeTransactions
       .slice(0, 5)
       .map((t) => ({
         id: t.id,
@@ -201,6 +252,7 @@ export function ChatInterface() {
         amount: t.amount,
         userShare: t.userShare,
         type: t.type,
+        nature: classifyTxNature(t),
         date:
           t.date instanceof Date
             ? t.date.toISOString().split("T")[0]
@@ -215,6 +267,32 @@ export function ChatInterface() {
         balance: f.balance,
       }));
 
+    if (queryType === "period_summary") {
+      const periodLabel = periodLabels[period] || "Selected Period";
+      const scopePhrase = categoryFilter
+        ? `${categoryFilter} (${periodLabel})`
+        : periodLabel;
+      return {
+        content:
+          scopeTransactions.length === 0
+            ? `No entries found for ${scopePhrase}.`
+            : `${scopePhrase} spend: ${formatCurrency(totalExpense, currency)} across ${scopeTransactions.length} ${
+                scopeTransactions.length === 1 ? "entry" : "entries"
+              }.`,
+        statusData: {
+          queryType: "period_summary",
+          totalIncome,
+          totalExpense,
+          totalTransfers,
+          transactionCount: scopeTransactions.length,
+          periodLabel,
+          categoryFilter,
+          filter: queryFilter || { period, category: categoryFilter },
+          transactions: recentTxList,
+        },
+      };
+    }
+
     if (queryType === "balance") {
       return {
         content: `Current ledger net balance: ${formatCurrency(
@@ -226,6 +304,7 @@ export function ChatInterface() {
           balance: currentBalance,
           totalIncome,
           totalExpense,
+          totalTransfers,
         },
       };
     }
@@ -276,6 +355,7 @@ export function ChatInterface() {
         balance: currentBalance,
         totalIncome,
         totalExpense,
+        totalTransfers,
         transactions: recentTxList.slice(0, 3),
         friendDebts: outstandingFriends.slice(0, 2),
       },
@@ -360,9 +440,29 @@ export function ChatInterface() {
       const result: ChatApiResponse = await response.json();
 
       if (result.intent === "off_topic") {
+        const isServiceError =
+          Boolean(result.rateLimitExhausted) ||
+          Boolean(result.modelUsed?.startsWith("byok:")) ||
+          Boolean(result.replyText && result.replyText !== OFF_TOPIC_RESPONSE);
+
+        if (isServiceError) {
+          const msg =
+            result.replyText ||
+            "AI service is temporarily unavailable. Please try again shortly.";
+          await addMessage({
+            role: "assistant",
+            content: msg,
+            status: "error",
+            error: msg,
+            retryPrompt: rawText,
+          });
+          setSrAnnouncement(`Error: ${msg}`);
+          return;
+        }
+
         await addMessage({
           role: "assistant",
-          content: OFF_TOPIC_RESPONSE,
+          content: result.replyText || OFF_TOPIC_RESPONSE,
           intent: "off_topic",
           status: "off_topic",
         });
@@ -371,7 +471,10 @@ export function ChatInterface() {
       }
 
       if (result.intent === "status_query" && result.queryType) {
-        const statusResult = await handleStatusQuery(result.queryType);
+        const statusResult = await handleStatusQuery(
+          result.queryType,
+          result.queryFilter
+        );
         await addMessage({
           role: "assistant",
           content: statusResult.content,
@@ -482,12 +585,16 @@ export function ChatInterface() {
       setIsAiLoading(true);
       setSrAnnouncement("Scanning receipt photo.");
       toast.info("Compressing receipt image...");
-      const compressedDataUrl = await compressReceiptImage(file, 1600, 0.8);
+      const [compressedDataUrl, previewThumbnailUrl] = await Promise.all([
+        compressReceiptImage(file, 1600, 0.8),
+        compressReceiptImage(file, 480, 0.65),
+      ]);
 
       await addMessage({
         role: "user",
         content: "Receipt photo scanned",
-        imageUrl: compressedDataUrl,
+        imageUrl: previewThumbnailUrl,
+        entrySource: "receipt",
       });
 
       const token = await getIdToken();
@@ -520,6 +627,8 @@ export function ChatInterface() {
           role: "assistant",
           content: msg,
           status: "error",
+          entrySource: "receipt",
+          receiptError: true,
         });
         setSrAnnouncement(msg);
         return;
@@ -534,6 +643,7 @@ export function ChatInterface() {
         content: headerText,
         intent: "log_transaction",
         status: "pending_confirmation",
+        entrySource: "receipt",
         parsedTransactions: txList,
         parsedData: txList[0],
         modelUsed: data.modelUsed || undefined,
@@ -554,6 +664,8 @@ export function ChatInterface() {
         content: errMsg,
         status: "error",
         error: errMsg,
+        entrySource: "receipt",
+        receiptError: true,
       });
       setSrAnnouncement(`Receipt scan error: ${errMsg}`);
     } finally {
@@ -603,9 +715,9 @@ export function ChatInterface() {
 
     try {
       const sourceMsg = messages.find((m) => m.id === messageId);
-      const isFromReceipt = sourceMsg?.content
-        ?.toLowerCase()
-        .includes("receipt");
+      const isFromReceipt =
+        sourceMsg?.entrySource === "receipt" ||
+        Boolean(sourceMsg?.content?.toLowerCase().includes("receipt"));
 
       const currency = userProfile?.currency || "INR";
       const groupId =
@@ -616,6 +728,8 @@ export function ChatInterface() {
       const createdTransactions: Transaction[] = [];
 
       for (const item of finalList) {
+        const itemNature =
+          item.nature || (item.type === "income" ? "income" : "spend");
         const splitsWithIds = (item.splits || []).map((s) => {
           const found = friends.find(
             (f) => f.name.toLowerCase() === s.friendName.toLowerCase()
@@ -632,6 +746,7 @@ export function ChatInterface() {
         const created = await addTransactionMutation.mutateAsync({
           groupId,
           type: item.type,
+          nature: itemNature,
           amount: item.totalAmount,
           userShare: item.userShare,
           description: item.description,
@@ -646,6 +761,7 @@ export function ChatInterface() {
           id: created.id,
           groupId,
           type: created.type,
+          nature: itemNature,
           amount: created.amount,
           userShare: created.userShare,
           description: created.description,
@@ -738,6 +854,7 @@ export function ChatInterface() {
     if (isClearing || isAiLoading || isSaving) return;
     try {
       setIsClearing(true);
+      setConfirmClearOpen(false);
       await clearMessages();
       setSrAnnouncement("Chat session cleared.");
       toast.info("Chat session cleared");
@@ -844,19 +961,38 @@ export function ChatInterface() {
             <ArrowUpRight className="h-3.5 w-3.5 text-foreground-muted" />
           </Link>
 
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={handleClearSession}
-              disabled={isClearing || isAiLoading || isSaving}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle px-3 h-9 text-xs font-medium text-foreground-muted hover:text-negative transition-colors disabled:opacity-40 cursor-pointer"
-              title="Clear current chat session"
-              aria-label="Clear current chat session"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Clear</span>
-            </button>
-          )}
+          {messages.length > 0 &&
+            (confirmClearOpen ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleClearSession}
+                  disabled={isClearing || isAiLoading || isSaving}
+                  className="inline-flex items-center gap-1 rounded-xl border border-negative/40 bg-negative-soft px-3 h-9 text-xs font-semibold text-negative hover:bg-negative hover:text-white transition-colors cursor-pointer"
+                >
+                  <span>Confirm clear</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearOpen(false)}
+                  className="inline-flex items-center rounded-xl border border-border bg-surface hover:bg-surface-subtle px-2.5 h-9 text-xs font-medium text-foreground-muted cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClearOpen(true)}
+                disabled={isClearing || isAiLoading || isSaving}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle px-3 h-9 text-xs font-medium text-foreground-muted hover:text-negative transition-colors disabled:opacity-40 cursor-pointer"
+                title="Clear current chat session"
+                aria-label="Clear current chat session"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Clear</span>
+              </button>
+            ))}
         </div>
       </header>
 
@@ -883,17 +1019,37 @@ export function ChatInterface() {
         <div className="mx-auto max-w-[700px] space-y-3">
           {/* Mobile Session Utility Bar when messages exist */}
           {messages.length > 0 && (
-            <div className="flex sm:hidden items-center justify-between px-1 pb-1 text-xs font-mono text-foreground-muted">
+            <div className="flex sm:hidden items-center justify-between px-1 pb-1 text-xs font-mono text-foreground-muted gap-2">
               <span>Auto-clears after 2h</span>
-              <button
-                type="button"
-                onClick={handleClearSession}
-                disabled={isClearing || isAiLoading || isSaving}
-                className="inline-flex items-center gap-1 text-xs font-mono text-foreground-muted hover:text-negative py-1 px-2 rounded-lg border border-border bg-surface cursor-pointer disabled:opacity-40"
-              >
-                <Trash2 className="h-3 w-3" />
-                <span>Clear chat</span>
-              </button>
+              {confirmClearOpen ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleClearSession}
+                    disabled={isClearing || isAiLoading || isSaving}
+                    className="inline-flex items-center text-xs font-mono font-semibold text-negative py-1 px-2.5 rounded-lg border border-negative/40 bg-negative-soft cursor-pointer"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearOpen(false)}
+                    className="inline-flex items-center text-xs font-mono text-foreground-muted py-1 px-2 rounded-lg border border-border bg-surface cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearOpen(true)}
+                  disabled={isClearing || isAiLoading || isSaving}
+                  className="inline-flex items-center gap-1 text-xs font-mono text-foreground-muted hover:text-negative py-1 px-2 rounded-lg border border-border bg-surface cursor-pointer disabled:opacity-40"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  <span>Clear chat</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -1011,26 +1167,40 @@ export function ChatInterface() {
           )}
 
           {/* Active Messages */}
-          {messages.map((msg, idx) => (
-            <MessageBubble
-              key={msg.id}
-              message={msg}
-              currency={userProfile?.currency}
-              retryPrompt={
-                msg.status === "error"
-                  ? msg.retryPrompt || getFallbackRetryPrompt(idx)
-                  : undefined
-              }
-              onConfirm={handleConfirmTransaction}
-              onCancel={handleCancelConfirmation}
-              onRetry={(text) => handleSendMessage(text)}
-              onEditPrompt={(text) => insertTemplate(text)}
-              onQuickPrompt={(text, autoSubmit) =>
-                autoSubmit ? handleSendMessage(text) : insertTemplate(text)
-              }
-              isSaving={isSaving}
-            />
-          ))}
+          {messages.map((msg, idx) => {
+            const priorUserImg =
+              msg.status === "pending_confirmation" &&
+              (msg.entrySource === "receipt" ||
+                msg.content?.toLowerCase().includes("receipt"))
+                ? [...messages.slice(0, idx)]
+                    .reverse()
+                    .find((m) => m.role === "user" && Boolean(m.imageUrl))
+                    ?.imageUrl
+                : undefined;
+
+            return (
+              <MessageBubble
+                key={msg.id}
+                message={msg}
+                currency={userProfile?.currency}
+                receiptImageUrl={priorUserImg}
+                retryPrompt={
+                  msg.status === "error"
+                    ? msg.retryPrompt || getFallbackRetryPrompt(idx)
+                    : undefined
+                }
+                onConfirm={handleConfirmTransaction}
+                onCancel={handleCancelConfirmation}
+                onRetry={(text) => handleSendMessage(text)}
+                onRetakeReceipt={() => receiptInputRef.current?.click()}
+                onEditPrompt={(text) => insertTemplate(text)}
+                onQuickPrompt={(text, autoSubmit) =>
+                  autoSubmit ? handleSendMessage(text) : insertTemplate(text)
+                }
+                isSaving={isSaving}
+              />
+            );
+          })}
 
           {/* AI Thinking + Cancel */}
           {isAiLoading && (

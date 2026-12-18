@@ -82,7 +82,30 @@ export const chatIntentSchema = z
   .transform((v) => v || "log_transaction");
 
 export const statusQueryTypeSchema = z
-  .enum(["balance", "last_transactions", "friend_debts", "general_summary"])
+  .enum([
+    "balance",
+    "last_transactions",
+    "friend_debts",
+    "general_summary",
+    "period_summary",
+  ])
+  .nullish();
+
+export const statusQueryPeriodSchema = z.enum([
+  "today",
+  "this_week",
+  "last_week",
+  "this_month",
+  "last_month",
+  "all",
+]);
+
+export const statusQueryFilterSchema = z
+  .object({
+    period: statusQueryPeriodSchema.nullish(),
+    category: z.string().nullish(),
+    friendName: z.string().nullish(),
+  })
   .nullish();
 
 export const chatApiResponseSchema = z
@@ -91,7 +114,10 @@ export const chatApiResponseSchema = z
     transactions: z.array(parsedExpenseSchema).nullish(),
     transaction: parsedExpenseSchema.nullish(), // legacy single item support
     queryType: statusQueryTypeSchema.nullable().optional(),
+    queryFilter: statusQueryFilterSchema.optional(),
     modelUsed: z.string().nullish(),
+    replyText: z.string().nullish(),
+    rateLimitExhausted: z.boolean().nullish(),
   })
   .transform((data) => {
     let finalTransactions: z.infer<typeof parsedExpenseSchema>[] | null = null;
@@ -108,7 +134,10 @@ export const chatApiResponseSchema = z
       transactions: finalTransactions,
       transaction: finalTransactions && finalTransactions.length > 0 ? finalTransactions[0] : null,
       queryType: data.queryType || null,
+      queryFilter: data.queryFilter || null,
       modelUsed: data.modelUsed || null,
+      replyText: data.replyText || null,
+      rateLimitExhausted: Boolean(data.rateLimitExhausted),
     };
   });
 

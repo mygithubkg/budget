@@ -34,6 +34,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateCurrency: (currency: string) => Promise<void>;
   updateAvatar: (avatarId: string | null) => Promise<void>;
+  updateUpiId: (upiId: string | null) => Promise<void>;
   refreshProfile: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
   sendVerificationEmail: () => Promise<void>;
@@ -63,6 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           photoURL: authUser.photoURL || null,
           avatarId: null,
           currency: "INR",
+          upiId: null,
           createdAt: new Date().toISOString(),
           defaultCategories: DEFAULT_CATEGORIES,
         };
@@ -97,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           photoURL: authUser.photoURL || data.photoURL || null,
           avatarId: data.avatarId || null,
           currency: data.currency || "INR",
+          upiId: data.upiId || null,
           createdAt: data.createdAt ? data.createdAt.toDate?.()?.toISOString?.() || new Date().toISOString() : new Date().toISOString(),
           defaultCategories: data.defaultCategories || DEFAULT_CATEGORIES,
         });
@@ -131,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           photoURL: auth.currentUser.photoURL || data.photoURL || null,
           avatarId: data.avatarId || null,
           currency: data.currency || "INR",
+          upiId: data.upiId || null,
           createdAt: data.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
           defaultCategories: data.defaultCategories || DEFAULT_CATEGORIES,
         });
@@ -236,6 +240,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateUpiId = async (upiId: string | null) => {
+    if (!user) return;
+    try {
+      const cleaned = upiId?.trim() || null;
+      const userRef = doc(db, "users", user.uid);
+      await setDoc(userRef, { upiId: cleaned }, { merge: true });
+      setUserProfile((prev) => (prev ? { ...prev, upiId: cleaned } : null));
+    } catch (err) {
+      console.error("Failed to update UPI ID:", err);
+      throw err;
+    }
+  };
+
   const getIdToken = async (): Promise<string | null> => {
     if (!auth.currentUser) return null;
     return await auth.currentUser.getIdToken();
@@ -253,6 +270,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logout,
         updateCurrency,
         updateAvatar,
+        updateUpiId,
         refreshProfile,
         getIdToken,
         sendVerificationEmail,

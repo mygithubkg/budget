@@ -8,16 +8,16 @@ import {
   getDocs,
   getDoc,
   doc,
-  addDoc,
   updateDoc,
   limit,
   serverTimestamp,
   Timestamp,
   runTransaction,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Friend, FriendLedgerEntry } from "@/types";
+import { Friend, FriendLedgerEntry, SplitDirection } from "@/types";
 
 export function useFriends() {
   const { user } = useAuth();
@@ -62,7 +62,7 @@ export function useFriendLedger(friendId?: string) {
 
       const entriesMap = new Map<string, FriendLedgerEntry>();
 
-      // 1. Fetch friend details to get friend's name
+      // 1. Fetch friend details to get friend's normalized name
       let friendName = "";
       try {
         const friendDocRef = doc(db, "users", user.uid, "friends", friendId);
@@ -74,7 +74,7 @@ export function useFriendLedger(friendId?: string) {
         console.warn("Could not fetch friend name for ledger query:", e);
       }
 
-      // 2. Fetch ledger subcollection (settlements and direct entries)
+      // 2. Fetch ledger subcollection (settlements, direct IOUs, and split entries)
       try {
         const ledgerRef = collection(
           db,
@@ -106,15 +106,22 @@ export function useFriendLedger(friendId?: string) {
             amount: Number(data.amount) || 0,
             type: data.type || "owe",
             direction: data.direction,
+            appliedDelta:
+              typeof data.appliedDelta === "number"
+                ? data.appliedDelta
+                : undefined,
+            source: "ledger",
             date: entryDate,
-            note: data.note || (data.type === "settle" ? "Settled Balance" : "Shared expense"),
+            note:
+              data.note ||
+              (data.type === "settle" ? "Settled Balance" : "Shared expense"),
           });
         });
       } catch (err) {
         console.warn("Ledger subcollection fetch error:", err);
       }
 
-      // 3. Fetch from main transactions collection to capture all expense splits
+      // 3. Fetch from main transactions collection (strict ID or exact normalized name match — never substring)
       try {
         const transRef = collection(db, "users", user.uid, "transactions");
         let transSnap;
@@ -128,13 +135,12 @@ export function useFriendLedger(friendId?: string) {
         transSnap.docs.forEach((d) => {
           const tData = d.data();
           if (Array.isArray(tData.splits) && tData.splits.length > 0) {
-            const matchSplit = tData.splits.find((s: any) => {
+            const matchSplit = tData.splits.find((s: { friendId?: string; friendName?: string }) => {
               const sFriendId = String(s.friendId || "").trim();
               const sName = String(s.friendName || "").toLowerCase().trim();
               return (
-                (sFriendId && sFriendId === friendId) ||
-                (friendName && sName && sName === friendName) ||
-                (friendName && sName && (sName.includes(friendName) || friendName.includes(sName)))
+                (Boolean(sFriendId) && sFriendId === friendId) ||
+                (Boolean(friendName) && Boolean(sName) && sName === friendName)
               );
             });
 
@@ -146,14 +152,16 @@ export function useFriendLedger(friendId?: string) {
                   ? tData.date.toDate()
                   : new Date(tData.date || Date.now());
 
-              // Add or update with transaction details if not already present with note
               if (!entriesMap.has(key)) {
                 entriesMap.set(key, {
                   id: d.id,
                   transactionId: d.id,
                   amount: Number(matchSplit.amount) || 0,
                   type: isIOweThem ? "borrow" : "owe",
-                  direction: matchSplit.direction || (isIOweThem ? "i_owe_them" : "they_owe_me"),
+                  direction:
+                    matchSplit.direction ||
+                    (isIOweThem ? "i_owe_them" : "they_owe_me"),
+                  source: "transaction",
                   date: entryDate,
                   note: tData.description || "Shared expense",
                 });
@@ -173,8 +181,14 @@ export function useFriendLedger(friendId?: string) {
       // 4. Convert to array and sort chronologically descending
       const allEntries = Array.from(entriesMap.values());
       allEntries.sort((a, b) => {
-        const timeA = a.date instanceof Date ? a.date.getTime() : new Date(a.date).getTime();
-        const timeB = b.date instanceof Date ? b.date.getTime() : new Date(b.date).getTime();
+        const timeA =
+          a.date instanceof Date
+            ? a.date.getTime()
+            : new Date(a.date).getTime();
+        const timeB =
+          b.date instanceof Date
+            ? b.date.getTime()
+            : new Date(b.date).getTime();
         return timeB - timeA;
       });
 
@@ -195,7 +209,11 @@ export function useSettleUp() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ friendId, amount, note = "Settled up" }: SettleUpInput) => {
+    mutationFn: async ({
+      friendId,
+      amount,
+      note = "Settled up",
+    }: SettleUpInput) => {
       if (!user) throw new Error("User not authenticated");
 
       return await runTransaction(db, async (t) => {
@@ -207,17 +225,20 @@ export function useSettleUp() {
         }
 
         const currentBalance = Number(friendSnap.data().balance) || 0;
-        // If friend owes user (balance > 0), settling reduces balance towards 0
-        // If user owes friend (balance < 0), settling increases balance towards 0
         let newBalance = currentBalance;
+        let direction: SplitDirection = "they_owe_me";
+
         if (currentBalance > 0) {
-          newBalance = currentBalance - amount;
+          newBalance = Number((currentBalance - amount).toFixed(2));
+          direction = "they_owe_me";
         } else if (currentBalance < 0) {
-          newBalance = currentBalance + amount;
+          newBalance = Number((currentBalance + amount).toFixed(2));
+          direction = "i_owe_them";
         } else {
           newBalance = 0;
         }
 
+        const appliedDelta = Number((newBalance - currentBalance).toFixed(2));
         t.update(friendRef, { balance: newBalance });
 
         const ledgerRef = doc(
@@ -226,6 +247,8 @@ export function useSettleUp() {
         t.set(ledgerRef, {
           amount,
           type: "settle",
+          direction,
+          appliedDelta,
           date: serverTimestamp(),
           note,
         });
@@ -238,6 +261,252 @@ export function useSettleUp() {
       queryClient.invalidateQueries({
         queryKey: ["friend-ledger", user?.uid, variables.friendId],
       });
+    },
+  });
+}
+
+export function useDeleteSettlement() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      friendId,
+      entry,
+    }: {
+      friendId: string;
+      entry: FriendLedgerEntry;
+    }) => {
+      if (!user || !entry.id) {
+        throw new Error("Missing user or settlement entry");
+      }
+
+      return await runTransaction(db, async (t) => {
+        const friendRef = doc(db, "users", user.uid, "friends", friendId);
+        const ledgerRef = doc(
+          db,
+          "users",
+          user.uid,
+          "friends",
+          friendId,
+          "ledger",
+          entry.id!
+        );
+
+        const [friendSnap, ledgerSnap] = await Promise.all([
+          t.get(friendRef),
+          t.get(ledgerRef),
+        ]);
+
+        if (!friendSnap.exists()) throw new Error("Friend not found");
+        if (!ledgerSnap.exists()) throw new Error("Settlement entry not found");
+
+        const ledgerData = ledgerSnap.data();
+        if (ledgerData.type !== "settle") {
+          throw new Error("Only settlement entries can be reversed here");
+        }
+
+        const currentBalance = Number(friendSnap.data().balance) || 0;
+        const amt = Number(ledgerData.amount) || 0;
+
+        let appliedDelta: number;
+        if (typeof ledgerData.appliedDelta === "number") {
+          appliedDelta = ledgerData.appliedDelta;
+        } else if (currentBalance > 0) {
+          appliedDelta = -amt;
+        } else if (currentBalance < 0) {
+          appliedDelta = amt;
+        } else {
+          throw new Error(
+            "Legacy settlement cannot be reversed automatically when balance is 0"
+          );
+        }
+
+        const restoredBalance = Number(
+          (currentBalance - appliedDelta).toFixed(2)
+        );
+        t.update(friendRef, { balance: restoredBalance });
+        t.delete(ledgerRef);
+
+        return { friendId, restoredBalance };
+      });
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["friends", user?.uid] });
+      queryClient.invalidateQueries({
+        queryKey: ["friend-ledger", user?.uid, variables.friendId],
+      });
+    },
+  });
+}
+
+export interface AddFriendIOUInput {
+  friendId?: string;
+  friendName: string;
+  amount: number;
+  direction: SplitDirection;
+  note: string;
+  date?: Date;
+}
+
+export function useAddFriendIOU() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      friendId,
+      friendName,
+      amount,
+      direction,
+      note,
+      date = new Date(),
+    }: AddFriendIOUInput) => {
+      if (!user) throw new Error("User not authenticated");
+      const trimmedName = friendName.trim();
+      if (!trimmedName) throw new Error("Friend name is required");
+      if (isNaN(amount) || amount <= 0) {
+        throw new Error("Amount must be greater than 0");
+      }
+
+      const friendsCol = collection(db, "users", user.uid, "friends");
+      const friendsSnap = await getDocs(friendsCol);
+      const existingMatch = friendsSnap.docs.find((d) => {
+        if (friendId && d.id === friendId) return true;
+        return (
+          String(d.data().name || "").trim().toLowerCase() ===
+          trimmedName.toLowerCase()
+        );
+      });
+
+      return await runTransaction(db, async (t) => {
+        let targetId = existingMatch?.id;
+        let currentBalance = 0;
+
+        if (targetId) {
+          const fRef = doc(db, "users", user.uid, "friends", targetId);
+          const fSnap = await t.get(fRef);
+          currentBalance = Number(fSnap.data()?.balance) || 0;
+        } else {
+          const newFriendRef = doc(friendsCol);
+          targetId = newFriendRef.id;
+          t.set(newFriendRef, {
+            name: trimmedName,
+            balance: 0,
+            createdAt: serverTimestamp(),
+          });
+        }
+
+        const isIOweThem = direction === "i_owe_them";
+        const delta = isIOweThem ? -amount : amount;
+        const newBalance = Number((currentBalance + delta).toFixed(2));
+
+        const targetRef = doc(db, "users", user.uid, "friends", targetId);
+        t.update(targetRef, { balance: newBalance });
+
+        const ledgerRef = doc(
+          collection(db, "users", user.uid, "friends", targetId, "ledger")
+        );
+        t.set(ledgerRef, {
+          amount,
+          type: isIOweThem ? "borrow" : "owe",
+          direction,
+          appliedDelta: delta,
+          date: Timestamp.fromDate(date),
+          note: note.trim() || (isIOweThem ? "Borrowed cash" : "Lent cash"),
+        });
+
+        return { friendId: targetId, newBalance };
+      });
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["friends", user?.uid] });
+      queryClient.invalidateQueries({
+        queryKey: ["friend-ledger", user?.uid, res.friendId],
+      });
+    },
+  });
+}
+
+export function useRenameFriend() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      friendId,
+      newName,
+    }: {
+      friendId: string;
+      newName: string;
+    }) => {
+      if (!user) throw new Error("User not authenticated");
+      const trimmed = newName.trim();
+      if (!trimmed) throw new Error("Friend name cannot be empty");
+
+      const friendsCol = collection(db, "users", user.uid, "friends");
+      const snap = await getDocs(friendsCol);
+      const duplicate = snap.docs.find(
+        (d) =>
+          d.id !== friendId &&
+          String(d.data().name || "").trim().toLowerCase() ===
+            trimmed.toLowerCase()
+      );
+      if (duplicate) {
+        throw new Error(`A friend named "${trimmed}" already exists`);
+      }
+
+      const friendRef = doc(db, "users", user.uid, "friends", friendId);
+      await updateDoc(friendRef, { name: trimmed });
+      return { friendId, name: trimmed };
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["friends", user?.uid] });
+      queryClient.invalidateQueries({
+        queryKey: ["friend-ledger", user?.uid, variables.friendId],
+      });
+    },
+  });
+}
+
+export function useDeleteFriend() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ friendId }: { friendId: string }) => {
+      if (!user) throw new Error("User not authenticated");
+
+      const friendRef = doc(db, "users", user.uid, "friends", friendId);
+      const friendSnap = await getDoc(friendRef);
+      if (!friendSnap.exists()) throw new Error("Friend not found");
+
+      const balance = Number(friendSnap.data().balance) || 0;
+      if (Math.abs(balance) > 0.005) {
+        throw new Error(
+          "Settle the balance to 0 before removing this friend"
+        );
+      }
+
+      const ledgerCol = collection(
+        db,
+        "users",
+        user.uid,
+        "friends",
+        friendId,
+        "ledger"
+      );
+      const ledgerSnap = await getDocs(ledgerCol);
+
+      const batch = writeBatch(db);
+      ledgerSnap.docs.forEach((d) => batch.delete(d.ref));
+      batch.delete(friendRef);
+      await batch.commit();
+
+      return { friendId };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["friends", user?.uid] });
     },
   });
 }

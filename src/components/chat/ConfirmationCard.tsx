@@ -11,6 +11,8 @@ import {
   ReceiptText,
   ArrowDownRight,
   ArrowUpRight,
+  ArrowRightLeft,
+  Image as ImageIcon,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
 import { useCategories } from "@/hooks/useCategories";
@@ -20,6 +22,7 @@ import { SplitEditor } from "./SplitEditor";
 interface ConfirmationCardProps {
   transactions?: ParsedExpense[];
   parsedData?: ParsedExpense;
+  receiptImageUrl?: string;
   currency?: string;
   onConfirm: (finalList: ParsedExpense[]) => Promise<void>;
   onCancel: () => void;
@@ -29,6 +32,7 @@ interface ConfirmationCardProps {
 export function ConfirmationCard({
   transactions,
   parsedData,
+  receiptImageUrl,
   currency = "INR",
   onConfirm,
   onCancel,
@@ -47,6 +51,7 @@ export function ConfirmationCard({
 
   const [items, setItems] = useState<ParsedExpense[]>(initialItems);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [showReceiptPreview, setShowReceiptPreview] = useState(false);
 
   React.useEffect(() => {
     if (transactions && transactions.length > 0) {
@@ -70,17 +75,55 @@ export function ConfirmationCard({
           (acc, s) => acc + s.amount,
           0
         );
-        current.userShare = Math.max(
-          0,
-          Number(((Number(value) || 0) - friendTotal).toFixed(2))
-        );
+        current.userShare =
+          current.type === "income" || current.nature === "transfer"
+            ? Number(value) || 0
+            : Math.max(
+                0,
+                Number(((Number(value) || 0) - friendTotal).toFixed(2))
+              );
       }
 
       if (field === "type" && value === "income") {
+        current.nature = "income";
         current.splits = [];
         current.userShare = current.totalAmount;
       }
 
+      next[index] = current;
+      return next;
+    });
+  };
+
+  const handleSetEntryMode = (
+    index: number,
+    mode: "spend" | "transfer" | "income"
+  ) => {
+    setItems((prev) => {
+      const next = [...prev];
+      const current = { ...next[index] };
+      if (mode === "income") {
+        current.type = "income";
+        current.nature = "income";
+        current.splits = [];
+        current.userShare = current.totalAmount;
+      } else if (mode === "transfer") {
+        current.type = "expense";
+        current.nature = "transfer";
+        current.splits = [];
+        current.userShare = current.totalAmount;
+      } else {
+        current.type = "expense";
+        current.nature = "spend";
+        const friendTotal = (current.splits || []).reduce(
+          (acc, s) => acc + (s.amount || 0),
+          0
+        );
+        current.userShare = Math.max(
+          0,
+          Number((current.totalAmount - friendTotal).toFixed(2))
+        );
+      }
       next[index] = current;
       return next;
     });
@@ -146,27 +189,54 @@ export function ConfirmationCard({
 
   const quickCategoryPills = categories.slice(0, 5).map((c) => c.name);
   const hasInvalidAmount = items.some((it) => !it.totalAmount || it.totalAmount <= 0);
+  const hasOverAllocatedSplits = items.some((it) => {
+    const splitSum = (it.splits || []).reduce((acc, s) => acc + (s.amount || 0), 0);
+    return splitSum > (it.totalAmount || 0);
+  });
 
   return (
     <div className="w-full max-w-lg rounded-2xl border border-border bg-surface card-shadow overflow-hidden text-foreground">
       {/* Header bar */}
-      <div className="px-4 py-3 flex items-center justify-between border-b border-border bg-surface-subtle/70">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent">
+      <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-border bg-surface-subtle/70">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent shrink-0">
             <ReceiptText className="h-3.5 w-3.5" />
           </div>
-          <span className="text-xs sm:text-sm font-semibold text-foreground">
+          <span className="text-xs sm:text-sm font-semibold text-foreground truncate">
             {totalItemsCount === 1
               ? "Review & Confirm Entry"
               : `Review & Confirm ${totalItemsCount} Entries`}
           </span>
         </div>
-        <span className="font-mono text-xs text-foreground-muted px-2.5 py-0.5 border border-border rounded-full bg-surface">
-          {totalItemsCount} {totalItemsCount === 1 ? "item" : "items"}
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {receiptImageUrl && (
+            <button
+              type="button"
+              onClick={() => setShowReceiptPreview((prev) => !prev)}
+              aria-expanded={showReceiptPreview}
+              className="inline-flex items-center gap-1 font-mono text-xs text-accent px-2.5 py-1 border border-accent/30 rounded-full bg-accent-soft/60 hover:bg-accent-soft transition-colors cursor-pointer"
+            >
+              <ImageIcon className="h-3 w-3" />
+              <span>{showReceiptPreview ? "Hide receipt" : "Receipt"}</span>
+            </button>
+          )}
+          <span className="font-mono text-xs text-foreground-muted px-2.5 py-0.5 border border-border rounded-full bg-surface">
+            {totalItemsCount} {totalItemsCount === 1 ? "item" : "items"}
+          </span>
+        </div>
       </div>
 
       <div className="p-3.5 sm:p-4 space-y-3.5">
+        {receiptImageUrl && showReceiptPreview && (
+          <div className="rounded-xl border border-border bg-surface-subtle/50 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={receiptImageUrl}
+              alt="Scanned receipt reference"
+              className="max-h-56 w-full object-contain rounded-lg"
+            />
+          </div>
+        )}
         {/* Itemized Rows List */}
         <div className="divide-y divide-border max-h-[460px] overflow-y-auto">
           {items.map((item, idx) => {
@@ -205,34 +275,46 @@ export function ConfirmationCard({
 
                 {isEditing ? (
                   <div className="space-y-3 pl-2.5">
-                    {/* Quick Expense / Income Toggle */}
+                    {/* Quick Spend / Savings Transfer / Income Selector */}
                     <div
                       role="group"
-                      aria-label="Transaction type"
-                      className="grid grid-cols-2 rounded-xl border border-border bg-surface p-1 text-xs font-mono"
+                      aria-label="Transaction nature"
+                      className="grid grid-cols-3 rounded-xl border border-border bg-surface p-1 text-xs font-mono gap-1"
                     >
                       <button
                         type="button"
-                        onClick={() => handleUpdateItem(idx, "type", "expense")}
-                        className={`flex items-center justify-center gap-1.5 min-h-[38px] rounded-lg transition-colors cursor-pointer ${
-                          !isIncome
+                        onClick={() => handleSetEntryMode(idx, "spend")}
+                        className={`flex items-center justify-center gap-1 min-h-[38px] rounded-lg transition-colors cursor-pointer ${
+                          !isIncome && item.nature !== "transfer"
                             ? "bg-negative text-white font-semibold"
                             : "text-foreground-muted hover:text-foreground"
                         }`}
                       >
-                        <ArrowDownRight className="h-3.5 w-3.5" />
-                        <span>Expense</span>
+                        <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
+                        <span>Spend</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleUpdateItem(idx, "type", "income")}
-                        className={`flex items-center justify-center gap-1.5 min-h-[38px] rounded-lg transition-colors cursor-pointer ${
+                        onClick={() => handleSetEntryMode(idx, "transfer")}
+                        className={`flex items-center justify-center gap-1 min-h-[38px] rounded-lg transition-colors cursor-pointer ${
+                          !isIncome && item.nature === "transfer"
+                            ? "bg-accent text-accent-foreground font-semibold"
+                            : "text-foreground-muted hover:text-foreground"
+                        }`}
+                      >
+                        <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
+                        <span>Transfer</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSetEntryMode(idx, "income")}
+                        className={`flex items-center justify-center gap-1 min-h-[38px] rounded-lg transition-colors cursor-pointer ${
                           isIncome
                             ? "bg-positive text-white font-semibold"
                             : "text-foreground-muted hover:text-foreground"
                         }`}
                       >
-                        <ArrowUpRight className="h-3.5 w-3.5" />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                         <span>Income</span>
                       </button>
                     </div>
@@ -361,7 +443,7 @@ export function ConfirmationCard({
                     </div>
 
                     {/* Inline Friend Split Editor */}
-                    {!isIncome && (
+                    {!isIncome && item.nature !== "transfer" && (
                       <SplitEditor
                         splits={item.splits || []}
                         onChange={(newSplits) =>
@@ -382,6 +464,11 @@ export function ConfirmationCard({
                         <span className="text-xs font-mono text-foreground-muted px-2 py-0.5 border border-border rounded-md bg-surface-subtle">
                           {item.category}
                         </span>
+                        {!isIncome && item.nature === "transfer" && (
+                          <span className="text-xs font-mono font-semibold text-accent px-2 py-0.5 border border-accent/30 rounded-md bg-accent-soft/60">
+                            Transfer
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs font-mono text-foreground-muted pt-0.5">
                         {item.date}
@@ -497,13 +584,24 @@ export function ConfirmationCard({
           </p>
         )}
 
+        {hasOverAllocatedSplits && (
+          <p className="text-xs font-mono text-negative" role="alert">
+            Friend split amounts cannot exceed an entry&apos;s total bill amount.
+          </p>
+        )}
+
         {/* Action Buttons */}
         <div className="flex items-center gap-2.5 pt-1">
           <button
             type="button"
             className="flex-1 flex items-center justify-center gap-2 min-h-[44px] h-11 rounded-xl bg-primary hover:bg-primary/90 text-xs sm:text-sm font-semibold text-primary-foreground tab-card-3d disabled:opacity-50 cursor-pointer"
             onClick={handleConfirmAll}
-            disabled={isSaving || hasInvalidAmount || totalAmount <= 0}
+            disabled={
+              isSaving ||
+              hasInvalidAmount ||
+              hasOverAllocatedSplits ||
+              totalAmount <= 0
+            }
           >
             {isSaving ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />

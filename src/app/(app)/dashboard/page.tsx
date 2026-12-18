@@ -1,16 +1,22 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTransactions, useDeleteTransaction } from "@/hooks/useTransactions";
+import {
+  useTransactions,
+  useAddTransaction,
+  useDeleteTransaction,
+} from "@/hooks/useTransactions";
 import { useFriends } from "@/hooks/useFriends";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { TrendsView } from "@/components/dashboard/TrendsView";
 import { CategoriesView } from "@/components/dashboard/CategoriesView";
 import { MarketsView } from "@/components/dashboard/MarketsView";
+import { Skeleton } from "@/components/ui/skeleton";
+import { classifyTxNature } from "@/lib/transactions/nature";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -26,10 +32,19 @@ import {
   CornerDownLeft,
   Download,
   ChevronRight,
+  AlertCircle,
+  RotateCcw,
+  Target,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
 import { CATEGORY_COLORS, DEFAULT_CATEGORY_COLOR } from "@/lib/constants";
-import { format, isSameMonth, subMonths } from "date-fns";
+import {
+  endOfDay,
+  format,
+  getDaysInMonth,
+  isSameMonth,
+  subMonths,
+} from "date-fns";
 import { toast } from "sonner";
 
 export const dynamic = "force-dynamic";
@@ -53,21 +68,89 @@ export default function DashboardPage() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get("tab") || "overview";
 
-  const { userProfile } = useAuth();
-  const { data: transactions = [], isLoading: isTransLoading } = useTransactions();
+  const { user, userProfile } = useAuth();
+  const {
+    data: transactions = [],
+    isLoading: isTransLoading,
+    isError: isTransError,
+    refetch: refetchTrans,
+  } = useTransactions();
   const { data: friends = [], isLoading: isFriendsLoading } = useFriends();
+  const addMutation = useAddTransaction();
   const deleteMutation = useDeleteTransaction();
 
   const [aiDraft, setAiDraft] = useState("");
+  const [monthlySpendTarget, setMonthlySpendTarget] = useState<number | null>(null);
+  const [editingTarget, setEditingTarget] = useState(false);
+  const [targetDraft, setTargetDraft] = useState("");
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    try {
+      const saved = localStorage.getItem(`finchat:spend-target:${user.uid}`);
+      if (saved) {
+        const parsed = Number(saved);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          setMonthlySpendTarget(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage read errors in restricted contexts
+    }
+  }, [user?.uid]);
+
+  const handleSaveTarget = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = Number(targetDraft);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      toast.error("Enter a positive monthly spend target");
+      return;
+    }
+    setMonthlySpendTarget(parsed);
+    setEditingTarget(false);
+    if (user?.uid) {
+      try {
+        localStorage.setItem(`finchat:spend-target:${user.uid}`, String(parsed));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    toast.success("Monthly spend target saved");
+  };
+
+  const handleClearTarget = () => {
+    setMonthlySpendTarget(null);
+    setTargetDraft("");
+    setEditingTarget(false);
+    if (user?.uid) {
+      try {
+        localStorage.removeItem(`finchat:spend-target:${user.uid}`);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    toast.success("Monthly spend target cleared");
+  };
 
   const currency = userProfile?.currency || "INR";
   const now = useMemo(() => new Date(), []);
   const lastMonth = useMemo(() => subMonths(now, 1), [now]);
+  const lastMonthCutoff = useMemo(
+    () =>
+      endOfDay(
+        new Date(
+          lastMonth.getFullYear(),
+          lastMonth.getMonth(),
+          Math.min(now.getDate(), getDaysInMonth(lastMonth))
+        )
+      ),
+    [lastMonth, now]
+  );
 
   const totalIncomeAllTime = useMemo(
     () =>
       transactions
-        .filter((t) => t.type === "income")
+        .filter((t) => classifyTxNature(t) === "income")
         .reduce((sum, t) => sum + t.amount, 0),
     [transactions]
   );
@@ -90,7 +173,7 @@ export default function DashboardPage() {
   const thisMonthIncome = useMemo(
     () =>
       thisMonthTrans
-        .filter((t) => t.type === "income")
+        .filter((t) => classifyTxNature(t) === "income")
         .reduce((sum, t) => sum + t.amount, 0),
     [thisMonthTrans]
   );
@@ -98,34 +181,51 @@ export default function DashboardPage() {
   const thisMonthExpense = useMemo(
     () =>
       thisMonthTrans
-        .filter((t) => t.type === "expense")
+        .filter((t) => classifyTxNature(t) === "spend")
+        .reduce((sum, t) => sum + (t.userShare ?? t.amount), 0),
+    [thisMonthTrans]
+  );
+
+  const thisMonthTransfers = useMemo(
+    () =>
+      thisMonthTrans
+        .filter((t) => classifyTxNature(t) === "transfer")
         .reduce((sum, t) => sum + (t.userShare ?? t.amount), 0),
     [thisMonthTrans]
   );
 
   const thisMonthNet = thisMonthIncome - thisMonthExpense;
 
-  const lastMonthTrans = useMemo(
-    () => transactions.filter((t) => isSameMonth(toDate(t.date), lastMonth)),
-    [transactions, lastMonth]
-  );
-
-  const lastMonthExpense = useMemo(
+  const lastMonthMtdExpense = useMemo(
     () =>
-      lastMonthTrans
-        .filter((t) => t.type === "expense")
+      transactions
+        .filter((t) => {
+          const d = toDate(t.date);
+          return (
+            isSameMonth(d, lastMonth) &&
+            d <= lastMonthCutoff &&
+            classifyTxNature(t) === "spend"
+          );
+        })
         .reduce((sum, t) => sum + (t.userShare ?? t.amount), 0),
-    [lastMonthTrans]
+    [transactions, lastMonth, lastMonthCutoff]
   );
 
   const spendDeltaPct =
-    lastMonthExpense > 0
-      ? Math.round(((thisMonthExpense - lastMonthExpense) / lastMonthExpense) * 100)
+    lastMonthMtdExpense > 0
+      ? Math.round(
+        ((thisMonthExpense - lastMonthMtdExpense) / lastMonthMtdExpense) * 100
+      )
       : null;
 
+  const budgetDenominator =
+    monthlySpendTarget && monthlySpendTarget > 0
+      ? monthlySpendTarget
+      : thisMonthIncome;
+
   const spendToIncomeRatio =
-    thisMonthIncome > 0
-      ? Math.round((thisMonthExpense / thisMonthIncome) * 100)
+    budgetDenominator > 0
+      ? Math.round((thisMonthExpense / budgetDenominator) * 100)
       : thisMonthExpense > 0
         ? 100
         : 0;
@@ -143,7 +243,7 @@ export default function DashboardPage() {
   const topCategoriesThisMonth = useMemo(() => {
     const map = new Map<string, number>();
     thisMonthTrans
-      .filter((t) => t.type === "expense")
+      .filter((t) => classifyTxNature(t) === "spend")
       .forEach((t) => {
         const cat = t.category || "General";
         map.set(cat, (map.get(cat) || 0) + (t.userShare ?? t.amount));
@@ -161,13 +261,42 @@ export default function DashboardPage() {
   const recentFiveEntries = useMemo(() => transactions.slice(0, 5), [transactions]);
 
   const handleDelete = async (t: (typeof transactions)[number]) => {
-    if (confirm(`Delete transaction "${t.description}"?`)) {
-      try {
-        await deleteMutation.mutateAsync(t);
-        toast.success("Transaction deleted");
-      } catch {
-        toast.error("Failed to delete transaction");
-      }
+    try {
+      await deleteMutation.mutateAsync(t);
+      toast("Transaction deleted", {
+        description: t.description,
+        duration: 8000,
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            try {
+              await addMutation.mutateAsync({
+                groupId: t.groupId,
+                type: t.type,
+                nature: t.nature,
+                amount: t.amount,
+                userShare: t.userShare ?? t.amount,
+                description: t.description,
+                category: t.category,
+                date: toDate(t.date),
+                rawInput: t.rawInput || t.description,
+                source: t.source || "manual",
+                splits: t.splits?.map((s) => ({
+                  friendId: s.friendId,
+                  friendName: s.friendName,
+                  amount: s.amount,
+                  direction: s.direction,
+                })),
+              });
+              toast.success("Transaction restored");
+            } catch {
+              toast.error("Failed to restore transaction");
+            }
+          },
+        },
+      });
+    } catch {
+      toast.error("Failed to delete transaction");
     }
   };
 
@@ -245,11 +374,10 @@ export default function DashboardPage() {
                 aria-selected={isActive}
                 type="button"
                 onClick={() => handleTabChange(tab.id)}
-                className={`group relative text-left rounded-2xl border p-3.5 sm:p-4 cursor-pointer overflow-hidden ${
-                  isActive
-                    ? `${tab.activeSurface} tab-card-3d-active`
-                    : "bg-surface/90 border-border hover:bg-surface tab-card-3d"
-                }`}
+                className={`group relative text-left rounded-2xl border p-3.5 sm:p-4 cursor-pointer overflow-hidden ${isActive
+                  ? `${tab.activeSurface} tab-card-3d-active`
+                  : "bg-surface/90 border-border hover:bg-surface tab-card-3d"
+                  }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div
@@ -258,9 +386,8 @@ export default function DashboardPage() {
                     <Icon className="h-4 w-4" strokeWidth={2} />
                   </div>
                   <span
-                    className={`h-2 w-2 rounded-full transition-opacity ${
-                      isActive ? "bg-accent opacity-100" : "bg-border opacity-40"
-                    }`}
+                    className={`h-2 w-2 rounded-full transition-opacity ${isActive ? "bg-accent opacity-100" : "bg-border opacity-40"
+                      }`}
                   />
                 </div>
                 <div className="mt-3">
@@ -277,7 +404,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Utility Row: Period + Export */}
-        <div className="hidden sm:flex items-center justify-end gap-2 text-xs font-mono text-foreground-muted">
+        <div className="flex items-center justify-between sm:justify-end gap-2 text-xs font-mono text-foreground-muted">
           <Link
             href="/dashboard/export"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-subtle text-foreground-muted hover:text-foreground transition-colors"
@@ -301,15 +428,31 @@ export default function DashboardPage() {
       ) : (
         /* OVERVIEW */
         <div className="space-y-5">
+          {isTransError && (
+            <div className="rounded-xl border border-negative/30 bg-negative-soft px-4 py-3 flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 text-negative font-medium">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>Could not load your latest ledger entries.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => refetchTrans()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-negative/30 bg-surface text-foreground font-mono font-semibold hover:bg-surface-subtle cursor-pointer shrink-0"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Retry</span>
+              </button>
+            </div>
+          )}
+
           {/* Row 1: Current Balance + AI Quick Bar (7 cols) | This Month Summary (5 cols) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
             {/* Hero Balance & Quick Add */}
             <div className="lg:col-span-7 relative overflow-hidden rounded-2xl border border-border bg-surface p-5 sm:p-6 card-shadow desktop-card-hover flex flex-col justify-between gap-5">
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full blur-3xl opacity-[0.08] ${
-                  currentTotalBalance >= 0 ? "bg-positive" : "bg-negative"
-                }`}
+                className={`pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full blur-3xl opacity-[0.08] ${currentTotalBalance >= 0 ? "bg-positive" : "bg-negative"
+                  }`}
               />
 
               <div className="relative space-y-2.5">
@@ -319,37 +462,48 @@ export default function DashboardPage() {
                       Current Balance
                     </span>
                     <span className="hidden sm:inline-block h-1 w-1 rounded-full bg-border-strong" />
-                    <span className="hidden sm:inline text-[11px] text-foreground-subtle">
+                    <span className="hidden sm:inline text-[11px] text-foreground-muted">
                       {userProfile?.displayName || "Personal Account"}
                     </span>
                   </div>
 
-                  <span
-                    className={`font-mono text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border ${
-                      currentTotalBalance >= 0
+                  {isTransLoading ? (
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  ) : (
+                    <span
+                      className={`font-mono text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border ${currentTotalBalance >= 0
                         ? "border-positive/25 bg-positive-soft text-positive"
                         : "border-negative/25 bg-negative-soft text-negative"
-                    }`}
-                  >
-                    {currentTotalBalance >= 0 ? "Positive" : "Negative"}
-                  </span>
+                        }`}
+                    >
+                      {currentTotalBalance >= 0 ? "Positive" : "Negative"}
+                    </span>
+                  )}
                 </div>
 
-                <div className="flex items-baseline gap-2.5 flex-wrap">
-                  <span
-                    className={`font-mono font-bold tracking-tight text-3xl sm:text-[42px] leading-none tabular-nums ${
-                      currentTotalBalance >= 0 ? "text-foreground" : "text-negative"
-                    }`}
-                  >
-                    {currentTotalBalance >= 0 ? "+" : "−"}
-                    {formatCurrency(Math.abs(currentTotalBalance), currency)}
-                  </span>
-                </div>
+                {isTransLoading ? (
+                  <div className="space-y-2 py-0.5">
+                    <Skeleton className="h-10 w-48" />
+                    <Skeleton className="h-3.5 w-36" />
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-baseline gap-2.5 flex-wrap">
+                      <span
+                        className={`font-mono font-bold tracking-tight text-3xl sm:text-[42px] leading-none tabular-nums ${currentTotalBalance >= 0 ? "text-foreground" : "text-negative"
+                          }`}
+                      >
+                        {currentTotalBalance >= 0 ? "+" : "−"}
+                        {formatCurrency(Math.abs(currentTotalBalance), currency)}
+                      </span>
+                    </div>
 
-                <p className="text-xs text-foreground-muted">
-                  Total across {transactions.length}{" "}
-                  {transactions.length === 1 ? "transaction" : "transactions"}
-                </p>
+                    <p className="text-xs text-foreground-muted">
+                      Total across {transactions.length}{" "}
+                      {transactions.length === 1 ? "transaction" : "transactions"}
+                    </p>
+                  </>
+                )}
               </div>
 
               {/* Quick AI Command Bar */}
@@ -367,7 +521,7 @@ export default function DashboardPage() {
                     onChange={(e) => setAiDraft(e.target.value)}
                     placeholder="Add an expense or income (e.g. Paid 250 for coffee)..."
                     aria-label="Quick add with AI Chat"
-                    className="w-full bg-transparent py-3 pr-2 text-xs sm:text-sm text-foreground placeholder:text-foreground-subtle focus:outline-none"
+                    className="w-full bg-transparent py-3 pr-2 text-xs sm:text-sm text-foreground placeholder:text-foreground-muted rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                   />
                   <button
                     type="submit"
@@ -381,7 +535,7 @@ export default function DashboardPage() {
 
                 {/* Natural Examples */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-foreground-subtle shrink-0 mr-0.5">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-foreground-muted shrink-0 mr-0.5">
                     Examples:
                   </span>
                   {AI_QUICK_PROMPTS.map((prompt) => (
@@ -405,19 +559,70 @@ export default function DashboardPage() {
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground-muted block">
                     This Month
                   </span>
-                  <span className="text-xs text-foreground-subtle">
+                  <span className="text-xs text-foreground-muted">
                     {format(now, "MMMM yyyy")}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleTabChange("trends")}
-                  className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-accent hover:underline cursor-pointer"
-                >
-                  <span>See Trends</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTargetDraft(
+                        monthlySpendTarget ? String(monthlySpendTarget) : ""
+                      );
+                      setEditingTarget((prev) => !prev);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-mono text-foreground-muted hover:text-foreground cursor-pointer"
+                    title="Set monthly spend target"
+                  >
+                    <Target className="h-3.5 w-3.5 text-accent" />
+                    <span>
+                      {monthlySpendTarget ? "Edit target" : "Set target"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("trends")}
+                    className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-accent hover:underline cursor-pointer"
+                  >
+                    <span>See Trends</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
+
+              {editingTarget && (
+                <form
+                  onSubmit={handleSaveTarget}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-subtle/60 p-2.5"
+                >
+                  <input
+                    type="number"
+                    min="1"
+                    step="any"
+                    value={targetDraft}
+                    onChange={(e) => setTargetDraft(e.target.value)}
+                    placeholder="Monthly spend target"
+                    aria-label="Monthly spend target amount"
+                    className="flex-1 min-w-[120px] rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus:border-accent"
+                  />
+                  <button
+                    type="submit"
+                    className="px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold cursor-pointer"
+                  >
+                    Save
+                  </button>
+                  {monthlySpendTarget && (
+                    <button
+                      type="button"
+                      onClick={handleClearTarget}
+                      className="px-2.5 py-1.5 rounded-lg border border-border bg-surface text-[11px] text-foreground-muted hover:text-foreground cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </form>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-border bg-surface-subtle/60 p-3.5 space-y-1.5">
@@ -429,10 +634,14 @@ export default function DashboardPage() {
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <div className="font-mono text-lg sm:text-xl font-bold text-positive tabular-nums truncate">
-                    +{formatCurrency(thisMonthIncome, currency)}
-                  </div>
-                  <div className="text-[10px] font-mono text-foreground-subtle truncate">
+                  {isTransLoading ? (
+                    <Skeleton className="h-6 w-24" />
+                  ) : (
+                    <div className="font-mono text-lg sm:text-xl font-bold text-positive tabular-nums truncate">
+                      +{formatCurrency(thisMonthIncome, currency)}
+                    </div>
+                  )}
+                  <div className="text-[10px] font-mono text-foreground-muted truncate">
                     Money earned
                   </div>
                 </div>
@@ -446,17 +655,26 @@ export default function DashboardPage() {
                       <ArrowDownRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <div className="font-mono text-lg sm:text-xl font-bold text-negative tabular-nums truncate">
-                    −{formatCurrency(thisMonthExpense, currency)}
-                  </div>
-                  <div className="text-[10px] font-mono text-foreground-subtle truncate">
-                    {spendDeltaPct !== null ? (
+                  {isTransLoading ? (
+                    <Skeleton className="h-6 w-24" />
+                  ) : (
+                    <div className="font-mono text-lg sm:text-xl font-bold text-negative tabular-nums truncate">
+                      −{formatCurrency(thisMonthExpense, currency)}
+                    </div>
+                  )}
+                  <div className="text-[10px] font-mono text-foreground-muted truncate">
+                    {isTransLoading ? (
+                      "Loading pace..."
+                    ) : spendDeltaPct !== null ? (
                       <span
                         className={
                           spendDeltaPct > 0 ? "text-negative" : "text-positive"
                         }
                       >
-                        {spendDeltaPct >= 0 ? `+${spendDeltaPct}%` : `${spendDeltaPct}%`} vs last month
+                        {spendDeltaPct >= 0
+                          ? `+${spendDeltaPct}%`
+                          : `${spendDeltaPct}%`}{" "}
+                        vs same period last month
                       </span>
                     ) : (
                       "Money spent"
@@ -466,106 +684,157 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-foreground-muted">
-                    {thisMonthIncome > 0
-                      ? `${Math.min(spendToIncomeRatio, 999)}% of income spent`
-                      : "Add income to track budget"}
-                  </span>
-                  <span
-                    className={`font-semibold tabular-nums ${
-                      thisMonthNet >= 0 ? "text-positive" : "text-negative"
-                    }`}
-                  >
-                    {thisMonthNet >= 0 ? "Saved +" : "Overspent −"}
-                    {formatCurrency(Math.abs(thisMonthNet), currency)}
-                  </span>
-                </div>
+                {isTransLoading ? (
+                  <Skeleton className="h-2 w-full" />
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between text-[11px] font-mono gap-2">
+                      <span className="text-foreground-muted truncate">
+                        {monthlySpendTarget && monthlySpendTarget > 0
+                          ? `${Math.min(spendToIncomeRatio, 999)}% of ${formatCurrency(
+                            monthlySpendTarget,
+                            currency
+                          )} target`
+                          : thisMonthIncome > 0
+                            ? `${Math.min(spendToIncomeRatio, 999)}% of income spent`
+                            : "Set a spend target or add income"}
+                      </span>
+                      {monthlySpendTarget && monthlySpendTarget > 0 ? (
+                        <span
+                          className={`font-semibold tabular-nums shrink-0 ${monthlySpendTarget - thisMonthExpense >= 0
+                            ? "text-positive"
+                            : "text-negative"
+                            }`}
+                        >
+                          {monthlySpendTarget - thisMonthExpense >= 0
+                            ? `${formatCurrency(
+                              monthlySpendTarget - thisMonthExpense,
+                              currency
+                            )} left`
+                            : `Over ${formatCurrency(
+                              Math.abs(monthlySpendTarget - thisMonthExpense),
+                              currency
+                            )}`}
+                        </span>
+                      ) : (
+                        <span
+                          className={`font-semibold tabular-nums shrink-0 ${thisMonthNet >= 0 ? "text-positive" : "text-negative"
+                            }`}
+                        >
+                          {thisMonthNet >= 0 ? "Saved +" : "Overspent −"}
+                          {formatCurrency(Math.abs(thisMonthNet), currency)}
+                        </span>
+                      )}
+                    </div>
 
-                <div className="h-2 w-full rounded-full bg-surface-subtle overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      spendToIncomeRatio > 90
-                        ? "bg-negative"
-                        : spendToIncomeRatio > 70
-                          ? "bg-warning"
-                          : "bg-positive"
-                    }`}
-                    style={{ width: `${Math.min(100, spendToIncomeRatio)}%` }}
-                  />
-                </div>
+                    <div className="h-2 w-full rounded-full bg-surface-subtle overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${spendToIncomeRatio > 90
+                          ? "bg-negative"
+                          : spendToIncomeRatio > 70
+                            ? "bg-warning"
+                            : "bg-positive"
+                          }`}
+                        style={{ width: `${Math.min(100, spendToIncomeRatio)}%` }}
+                      />
+                    </div>
+
+                    {thisMonthTransfers > 0 && (
+                      <p className="text-[10px] font-mono text-foreground-muted">
+                        Excludes {formatCurrency(thisMonthTransfers, currency)} in
+                        savings/transfers
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </div>
 
           {/* Row 2: Savings Rate + Friends Balance + Top Spending */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-            <StatsCard
-              title="Savings Rate"
-              value={`${savingsRate}%`}
-              badge={
-                thisMonthIncome > 0
-                  ? savingsRate >= 20
-                    ? "On Track"
-                    : savingsRate > 0
-                      ? "Fair"
-                      : "Overspent"
-                  : undefined
-              }
-              badgeTone={
-                savingsRate >= 20
-                  ? "positive"
-                  : savingsRate > 0
-                    ? "neutral"
-                    : "negative"
-              }
-              progress={thisMonthIncome > 0 ? Math.max(0, savingsRate) : 0}
-              subtitle={
-                thisMonthIncome > 0
-                  ? `${savingsRate}% of this month's income saved`
-                  : "Add income to track savings"
-              }
-              icon={PiggyBank}
-              type={savingsRate > 0 ? "income" : savingsRate < 0 ? "expense" : "neutral"}
-            />
-
-            <Link href="/dashboard/friends" className="block group">
+            {isTransLoading ? (
+              <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow space-y-3">
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className="h-8 w-20" />
+                <Skeleton className="h-2 w-full" />
+              </div>
+            ) : (
               <StatsCard
-                title="Friends Balance"
-                value={`${friendsNet >= 0 ? "+" : "−"}${formatCurrency(
-                  Math.abs(friendsNet),
-                  currency
-                )}`}
+                title="Savings Rate"
+                value={`${savingsRate}%`}
                 badge={
-                  friendsNet > 0
-                    ? "Owed to you"
-                    : friendsNet < 0
-                      ? "You owe"
-                      : "All settled"
+                  thisMonthIncome > 0
+                    ? savingsRate >= 20
+                      ? "On Track"
+                      : savingsRate > 0
+                        ? "Fair"
+                        : "Overspent"
+                    : undefined
                 }
                 badgeTone={
-                  friendsNet > 0
+                  savingsRate >= 20
                     ? "positive"
-                    : friendsNet < 0
-                      ? "negative"
-                      : "neutral"
+                    : savingsRate > 0
+                      ? "neutral"
+                      : "negative"
                 }
+                progress={thisMonthIncome > 0 ? Math.max(0, savingsRate) : 0}
                 subtitle={
-                  friends.length > 0
-                    ? `Across ${friends.length} ${friends.length === 1 ? "friend" : "friends"}`
-                    : "Split bills easily in AI Chat"
+                  thisMonthIncome > 0
+                    ? `${savingsRate}% of this month's income saved`
+                    : "Add income to track savings"
                 }
-                icon={Users}
-                type={
-                  friendsNet > 0
-                    ? "income"
-                    : friendsNet < 0
-                      ? "expense"
-                      : "neutral"
-                }
-                className="h-full"
+                icon={PiggyBank}
+                type={savingsRate > 0 ? "income" : savingsRate < 0 ? "expense" : "neutral"}
               />
-            </Link>
+            )}
+
+            {isFriendsLoading ? (
+              <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow space-y-3">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-8 w-28" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+            ) : (
+              <Link href="/dashboard/friends" className="block group">
+                <StatsCard
+                  title="Friends Balance"
+                  value={`${friendsNet >= 0 ? "+" : "−"}${formatCurrency(
+                    Math.abs(friendsNet),
+                    currency
+                  )}`}
+                  badge={
+                    friendsNet > 0
+                      ? "Owed to you"
+                      : friendsNet < 0
+                        ? "You owe"
+                        : "All settled"
+                  }
+                  badgeTone={
+                    friendsNet > 0
+                      ? "positive"
+                      : friendsNet < 0
+                        ? "negative"
+                        : "neutral"
+                  }
+                  subtitle={
+                    friends.length > 0
+                      ? `Across ${friends.length} ${friends.length === 1 ? "friend" : "friends"}`
+                      : "Split bills easily in AI Chat"
+                  }
+                  icon={Users}
+                  type={
+                    friendsNet > 0
+                      ? "income"
+                      : friendsNet < 0
+                        ? "expense"
+                        : "neutral"
+                  }
+                  className="h-full"
+                />
+              </Link>
+            )}
 
             <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 card-shadow desktop-card-hover flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 mb-3">
@@ -581,48 +850,56 @@ export default function DashboardPage() {
                 </button>
               </div>
 
-              <div className="space-y-2.5">
-                {topCategoriesThisMonth.map((cat) => {
-                  const color = CATEGORY_COLORS[cat.name] || DEFAULT_CATEGORY_COLOR;
-                  return (
-                    <div key={cat.name} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="h-2 w-2 rounded-full shrink-0"
-                            style={{ backgroundColor: color }}
+              {isTransLoading ? (
+                <div className="space-y-2.5">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-4 w-4/6" />
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {topCategoriesThisMonth.map((cat) => {
+                    const color = CATEGORY_COLORS[cat.name] || DEFAULT_CATEGORY_COLOR;
+                    return (
+                      <div key={cat.name} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: color }}
+                            />
+                            <span className="text-foreground truncate font-medium">
+                              {cat.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
+                            <span className="text-[10px] text-foreground-muted">
+                              {cat.pct}%
+                            </span>
+                            <span className="font-semibold text-foreground">
+                              {formatCurrency(cat.amount, currency)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="h-1 w-full rounded-full bg-surface-subtle overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{
+                              width: `${Math.max(4, cat.pct)}%`,
+                              backgroundColor: color,
+                            }}
                           />
-                          <span className="text-foreground truncate font-medium">
-                            {cat.name}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
-                          <span className="text-[10px] text-foreground-subtle">
-                            {cat.pct}%
-                          </span>
-                          <span className="font-semibold text-foreground">
-                            {formatCurrency(cat.amount, currency)}
-                          </span>
                         </div>
                       </div>
-                      <div className="h-1 w-full rounded-full bg-surface-subtle overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: `${Math.max(4, cat.pct)}%`,
-                            backgroundColor: color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-                {topCategoriesThisMonth.length === 0 && (
-                  <p className="text-xs text-foreground-muted py-3">
-                    No expenses recorded this month yet
-                  </p>
-                )}
-              </div>
+                    );
+                  })}
+                  {topCategoriesThisMonth.length === 0 && (
+                    <p className="text-xs text-foreground-muted py-3">
+                      No expenses recorded this month yet
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -647,8 +924,16 @@ export default function DashboardPage() {
             </div>
 
             {isLoading ? (
-              <div className="p-8 text-center text-xs font-mono text-foreground-muted animate-pulse">
-                Loading transactions...
+              <div className="p-4 sm:p-5 space-y-3">
+                {[1, 2, 3, 4].map((idx) => (
+                  <div key={idx} className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 flex-1">
+                      <Skeleton className="h-3 w-3 rounded-full" />
+                      <Skeleton className="h-4 w-44" />
+                    </div>
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                ))}
               </div>
             ) : recentFiveEntries.length === 0 ? (
               <div className="p-4 sm:p-6">
@@ -665,11 +950,20 @@ export default function DashboardPage() {
                 <div className="divide-y divide-border sm:hidden">
                   {recentFiveEntries.map((t) => {
                     const isExpense = t.type === "expense";
+                    const isTransfer = classifyTxNature(t) === "transfer";
                     const effectiveAmount = t.userShare ?? t.amount;
                     const dateObj = toDate(t.date);
                     const dotColor =
                       CATEGORY_COLORS[t.category || "General"] ||
                       DEFAULT_CATEGORY_COLOR;
+                    const splitLabel =
+                      t.splits && t.splits.length > 0
+                        ? `Split · ${t.splits
+                          .map((s) => s.friendName)
+                          .slice(0, 2)
+                          .join(", ")}${t.splits.length > 2 ? ` +${t.splits.length - 2}` : ""
+                        }`
+                        : null;
 
                     return (
                       <div
@@ -682,13 +976,18 @@ export default function DashboardPage() {
                             style={{ backgroundColor: dotColor }}
                           />
                           <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-sm font-medium text-foreground truncate">
                                 {t.description}
                               </p>
-                              {t.splits && t.splits.length > 0 && (
+                              {isTransfer && (
+                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-subtle border border-border text-foreground-muted shrink-0">
+                                  Transfer
+                                </span>
+                              )}
+                              {splitLabel && (
                                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-info-soft text-info shrink-0">
-                                  Split
+                                  {splitLabel}
                                 </span>
                               )}
                             </div>
@@ -703,9 +1002,8 @@ export default function DashboardPage() {
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span
-                            className={`font-mono text-sm font-bold tabular-nums ${
-                              isExpense ? "text-negative" : "text-positive"
-                            }`}
+                            className={`font-mono text-sm font-bold tabular-nums ${isExpense ? "text-negative" : "text-positive"
+                              }`}
                           >
                             {isExpense ? "−" : "+"}
                             {formatCurrency(effectiveAmount, currency)}
@@ -713,7 +1011,7 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleDelete(t)}
-                            className="h-8 w-8 flex items-center justify-center rounded-lg text-foreground-subtle hover:text-negative hover:bg-negative-soft transition-colors cursor-pointer"
+                            className="h-8 w-8 flex items-center justify-center rounded-lg text-foreground-muted hover:text-negative hover:bg-negative-soft transition-colors cursor-pointer"
                             aria-label={`Delete ${t.description}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -739,8 +1037,17 @@ export default function DashboardPage() {
                     <tbody className="divide-y divide-border">
                       {recentFiveEntries.map((t) => {
                         const isExpense = t.type === "expense";
+                        const isTransfer = classifyTxNature(t) === "transfer";
                         const effectiveAmount = t.userShare ?? t.amount;
                         const dateObj = toDate(t.date);
+                        const splitLabel =
+                          t.splits && t.splits.length > 0
+                            ? `Split · ${t.splits
+                              .map((s) => s.friendName)
+                              .slice(0, 2)
+                              .join(", ")}${t.splits.length > 2 ? ` +${t.splits.length - 2}` : ""
+                            }`
+                            : null;
 
                         return (
                           <tr key={t.id} className="desktop-row-hover group">
@@ -749,9 +1056,14 @@ export default function DashboardPage() {
                             </td>
                             <td className="py-3.5 px-5 font-medium text-foreground font-sans">
                               <span>{t.description}</span>
-                              {t.splits && t.splits.length > 0 && (
+                              {isTransfer && (
+                                <span className="ml-2 text-[10px] font-mono font-semibold text-foreground-muted border border-border px-2 py-0.5 rounded-full bg-surface-subtle">
+                                  Transfer
+                                </span>
+                              )}
+                              {splitLabel && (
                                 <span className="ml-2 text-[10px] font-mono font-semibold text-info border border-info/25 px-2 py-0.5 rounded-full bg-info-soft">
-                                  Split
+                                  {splitLabel}
                                 </span>
                               )}
                             </td>
@@ -769,9 +1081,8 @@ export default function DashboardPage() {
                               </span>
                             </td>
                             <td
-                              className={`py-3.5 px-5 text-right font-bold whitespace-nowrap tabular-nums ${
-                                isExpense ? "text-negative" : "text-positive"
-                              }`}
+                              className={`py-3.5 px-5 text-right font-bold whitespace-nowrap tabular-nums ${isExpense ? "text-negative" : "text-positive"
+                                }`}
                             >
                               {isExpense ? "−" : "+"}
                               {formatCurrency(effectiveAmount, currency)}
@@ -780,7 +1091,7 @@ export default function DashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleDelete(t)}
-                                className="text-foreground-subtle hover:text-negative transition-colors p-1.5 rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-negative-soft cursor-pointer"
+                                className="text-foreground-muted hover:text-negative transition-colors p-1.5 rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-negative-soft cursor-pointer"
                                 title="Delete transaction"
                                 aria-label={`Delete ${t.description}`}
                               >

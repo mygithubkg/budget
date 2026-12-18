@@ -42,6 +42,8 @@ export interface FriendLedgerEntry {
   amount: number;
   type: LedgerEntryType;
   direction?: SplitDirection;
+  appliedDelta?: number;
+  source?: "ledger" | "transaction";
   date: Date;
   note: string;
 }
@@ -63,6 +65,7 @@ export interface UserProfile {
   createdAt: Timestamp | Date | string;
   defaultCategories?: string[];
   telegramChatId?: string | number | null;
+  upiId?: string | null;
 }
 
 export interface LinkCodeDoc {
@@ -112,7 +115,25 @@ export interface ParsedExpense {
 
 // Intent Router & Status Query Types (Addendum)
 export type ChatIntent = "log_transaction" | "status_query" | "off_topic";
-export type StatusQueryType = "balance" | "last_transactions" | "friend_debts" | "general_summary";
+export type StatusQueryType =
+  | "balance"
+  | "last_transactions"
+  | "friend_debts"
+  | "general_summary"
+  | "period_summary";
+export type StatusQueryPeriod =
+  | "today"
+  | "this_week"
+  | "last_week"
+  | "this_month"
+  | "last_month"
+  | "all";
+
+export interface StatusQueryFilter {
+  period?: StatusQueryPeriod | null;
+  category?: string | null;
+  friendName?: string | null;
+}
 
 export interface StatusTransactionSummary {
   id?: string;
@@ -121,6 +142,7 @@ export interface StatusTransactionSummary {
   amount: number;
   userShare: number;
   type: TransactionType;
+  nature?: TransactionNature;
   date: string;
 }
 
@@ -135,6 +157,11 @@ export interface StatusQueryResult {
   balance?: number;
   totalIncome?: number;
   totalExpense?: number;
+  totalTransfers?: number;
+  transactionCount?: number;
+  periodLabel?: string;
+  categoryFilter?: string | null;
+  filter?: StatusQueryFilter | null;
   transactions?: StatusTransactionSummary[];
   friendDebts?: StatusFriendDebtSummary[];
 }
@@ -153,6 +180,8 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   imageUrl?: string;
+  entrySource?: "chat" | "receipt";
+  receiptError?: boolean;
   intent?: ChatIntent | null;
   createdAt: Timestamp | Date | string | number;
   expireAt: Timestamp | Date | string | number; // createdAt + 2 hours
@@ -196,6 +225,7 @@ export interface ChatProcessResult {
   intent: ChatIntent;
   transactions: ParsedExpense[] | null;
   queryType: StatusQueryType | null;
+  queryFilter?: StatusQueryFilter | null;
   statusData?: StatusQueryResult | null;
   replyText: string;
   modelUsed?: string;

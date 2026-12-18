@@ -6,11 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFriends, useFriendLedger } from "@/hooks/useFriends";
 import { StatsCard } from "@/components/dashboard/StatsCard";
-import { EmptyState } from "@/components/dashboard/EmptyState";
 import { GroupsListView } from "@/components/groups/GroupsListView";
 import { ShareStatementModal } from "@/components/friends/ShareStatementModal";
 import { FriendLedgerDetail } from "@/components/friends/FriendLedgerDetail";
 import { SettleUpDialog } from "@/components/friends/SettleUpDialog";
+import { QuickSplitDialog } from "@/components/friends/QuickSplitDialog";
 import {
   Sheet,
   SheetContent,
@@ -25,6 +25,7 @@ import {
   HandCoins,
   ChevronRight,
   Compass,
+  Plus,
   Search,
   Sparkles,
   X,
@@ -64,6 +65,10 @@ export default function FriendsDebtPage() {
   const [settleModalOpen, setSettleModalOpen] = useState(false);
   const [shareFriendId, setShareFriendId] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [quickSplitFriendId, setQuickSplitFriendId] = useState<string | null>(
+    null
+  );
+  const [quickSplitOpen, setQuickSplitOpen] = useState(false);
 
   const currency = userProfile?.currency || "INR";
 
@@ -105,6 +110,11 @@ export default function FriendsDebtPage() {
   const shareFriend = useMemo(
     () => friends.find((f) => f.id === shareFriendId) || null,
     [friends, shareFriendId]
+  );
+
+  const quickSplitFriend = useMemo(
+    () => friends.find((f) => f.id === quickSplitFriendId) || null,
+    [friends, quickSplitFriendId]
   );
 
   const totalOwedToYou = useMemo(
@@ -154,6 +164,11 @@ export default function FriendsDebtPage() {
   const handleOpenShare = (friend: Friend) => {
     setShareFriendId(friend.id);
     setShareModalOpen(true);
+  };
+
+  const handleOpenQuickSplit = (friend?: Friend | null) => {
+    setQuickSplitFriendId(friend?.id || null);
+    setQuickSplitOpen(true);
   };
 
   const handleTabChange = (tabKey: FriendsTab) => {
@@ -237,15 +252,26 @@ export default function FriendsDebtPage() {
           </button>
         </div>
 
-        <Link
-          href={`/chat?prefill=${encodeURIComponent(
-            "Split dinner 1200 with "
-          )}`}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-foreground px-4 min-h-[44px] h-11 text-xs font-semibold transition-colors card-shadow shrink-0"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-accent" />
-          <span>Split in AI Chat</span>
-        </Link>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => handleOpenQuickSplit(null)}
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-foreground px-4 min-h-[44px] h-11 text-xs font-semibold transition-colors card-shadow cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5 text-accent" />
+            <span>Add / Split</span>
+          </button>
+
+          <Link
+            href={`/chat?prefill=${encodeURIComponent(
+              "Split dinner 1200 with "
+            )}`}
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-foreground px-4 min-h-[44px] h-11 text-xs font-semibold transition-colors card-shadow shrink-0"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-accent" />
+            <span>AI Split</span>
+          </Link>
+        </div>
       </div>
 
       {/* Tab Panels */}
@@ -455,14 +481,33 @@ export default function FriendsDebtPage() {
                   ))}
                 </div>
               ) : friends.length === 0 ? (
-                <EmptyState
-                  title="No friends yet"
-                  description="Whenever you split an expense in AI Chat (e.g. 'Dinner 600, Alex owes 300'), friends appear here automatically."
-                  actionText="Split in AI Chat"
-                  actionHref={`/chat?prefill=${encodeURIComponent(
-                    "Dinner 600 split with "
-                  )}`}
-                />
+                <div className="rounded-2xl border border-dashed border-border-strong p-6 text-center bg-surface-subtle/30 space-y-3">
+                  <p className="text-sm font-semibold text-foreground">
+                    No friends yet
+                  </p>
+                  <p className="text-xs text-foreground-muted max-w-xs mx-auto">
+                    Add a friend or log your first 1:1 split/IOU here, or type it in AI Chat.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenQuickSplit(null)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-4 min-h-[40px] text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Friend / Split</span>
+                    </button>
+                    <Link
+                      href={`/chat?prefill=${encodeURIComponent(
+                        "Dinner 600 split with "
+                      )}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface hover:bg-surface-subtle px-4 min-h-[40px] text-xs font-semibold text-foreground transition-colors"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-accent" />
+                      <span>AI Chat</span>
+                    </Link>
+                  </div>
+                </div>
               ) : filteredFriends.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border-strong p-6 text-center bg-surface-subtle/30 space-y-3">
                   <p className="text-sm font-semibold text-foreground">
@@ -572,6 +617,8 @@ export default function FriendsDebtPage() {
                   currency={currency}
                   onSettle={() => handleOpenSettle(selectedFriend)}
                   onShare={() => handleOpenShare(selectedFriend)}
+                  onQuickLog={() => handleOpenQuickSplit(selectedFriend)}
+                  onFriendDeleted={() => setSelectedFriendId(null)}
                 />
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-8 space-y-3">
@@ -616,6 +663,11 @@ export default function FriendsDebtPage() {
               inSheet
               onSettle={() => handleOpenSettle(selectedFriend)}
               onShare={() => handleOpenShare(selectedFriend)}
+              onQuickLog={() => handleOpenQuickSplit(selectedFriend)}
+              onFriendDeleted={() => {
+                setMobileSheetOpen(false);
+                setSelectedFriendId(null);
+              }}
             />
           )}
         </SheetContent>
@@ -640,6 +692,7 @@ export default function FriendsDebtPage() {
           userName={
             userProfile?.displayName || user?.displayName || "Account Holder"
           }
+          upiId={userProfile?.upiId || undefined}
           open={shareModalOpen}
           onClose={() => {
             setShareModalOpen(false);
@@ -647,6 +700,17 @@ export default function FriendsDebtPage() {
           }}
         />
       )}
+
+      {/* Quick Split / Direct IOU Dialog */}
+      <QuickSplitDialog
+        open={quickSplitOpen}
+        onOpenChange={(open) => {
+          setQuickSplitOpen(open);
+          if (!open) setQuickSplitFriendId(null);
+        }}
+        currency={currency}
+        defaultFriend={quickSplitFriend}
+      />
     </div>
   );
 }
@@ -655,12 +719,14 @@ function ShareStatementWrapper({
   friend,
   currency,
   userName,
+  upiId,
   open,
   onClose,
 }: {
   friend: Friend;
   currency: string;
   userName: string;
+  upiId?: string;
   open: boolean;
   onClose: () => void;
 }) {
@@ -673,6 +739,7 @@ function ShareStatementWrapper({
       isLoading={isLoading}
       currency={currency}
       userName={userName}
+      upiId={upiId}
       open={open}
       onClose={onClose}
     />

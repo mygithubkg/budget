@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useEffect, useId } from "react";
 import { Friend, FriendLedgerEntry } from "@/types";
+import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/currency";
 import { format } from "date-fns";
 import {
@@ -10,6 +11,7 @@ import {
   Check,
   ExternalLink,
   MessageCircle,
+  Wallet,
 } from "lucide-react";
 import {
   Dialog,
@@ -62,32 +64,60 @@ export function ShareStatementModal({
   onClose,
 }: ShareStatementModalProps) {
   const previewLabelId = useId();
+  const upiInputId = useId();
+  const detailsToggleId = useId();
+  const { getIdToken, userProfile, updateUpiId } = useAuth();
+
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const [shortId, setShortId] = useState<string | null>(null);
+  const [upiDraft, setUpiDraft] = useState("");
+  const [includeDetails, setIncludeDetails] = useState(true);
+  const [isSavingUpi, setIsSavingUpi] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setUpiDraft(upiId || userProfile?.upiId || "");
+      setIncludeDetails(true);
+    }
+  }, [open, upiId, userProfile?.upiId]);
+
+  const cleanedUpi = upiDraft.trim();
 
   const payload: StatementPayload = useMemo(() => {
+    const mappedEntries = includeDetails
+      ? (ledgerEntries || []).slice(0, 100).map((e) => ({
+          id: e.id,
+          note:
+            e.note || (e.type === "settle" ? "Settlement" : "Shared expense"),
+          amount: Number(e.amount) || 0,
+          type: e.type,
+          direction: e.direction,
+          date:
+            e.date instanceof Date
+              ? e.date.toISOString()
+              : String(e.date || new Date().toISOString()),
+        }))
+      : [];
+
     return {
       owner: userName || "Account Holder",
       friend: friend.name,
       currency,
       balance: friend.balance,
-      upiId: upiId || undefined,
+      upiId: cleanedUpi || undefined,
       generatedAt: new Date().toISOString(),
-      entries: (ledgerEntries || []).slice(0, 100).map((e) => ({
-        id: e.id,
-        note:
-          e.note || (e.type === "settle" ? "Settlement" : "Shared expense"),
-        amount: Number(e.amount) || 0,
-        type: e.type,
-        direction: e.direction,
-        date:
-          e.date instanceof Date
-            ? e.date.toISOString()
-            : String(e.date || new Date().toISOString()),
-      })),
+      entries: mappedEntries,
     };
-  }, [userName, friend.name, friend.balance, currency, upiId, ledgerEntries]);
+  }, [
+    userName,
+    friend.name,
+    friend.balance,
+    currency,
+    cleanedUpi,
+    includeDetails,
+    ledgerEntries,
+  ]);
 
   useEffect(() => {
     if (!open) {
@@ -100,12 +130,17 @@ export function ShareStatementModal({
     }
 
     let isMounted = true;
-
-    async function createShortLink() {
+    const timer = setTimeout(async () => {
       try {
+        const token = await getIdToken();
+        if (!token) return;
+
         const res = await fetch("/api/statement", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify(payload),
         });
         if (res.ok) {
@@ -120,14 +155,13 @@ export function ShareStatementModal({
           err
         );
       }
-    }
-
-    createShortLink();
+    }, 300);
 
     return () => {
       isMounted = false;
+      clearTimeout(timer);
     };
-  }, [open, isLoading, payload]);
+  }, [open, isLoading, payload, getIdToken]);
 
   const { shareUrl, shareText } = useMemo(() => {
     if (!open) return { shareUrl: "", shareText: "" };
@@ -147,7 +181,7 @@ export function ShareStatementModal({
     let text = `🧾 *Shared Expense Summary with ${friend.name}*\n`;
     text += `_From: ${userName}_\n\n`;
 
-    if (ledgerEntries.length > 0) {
+    if (includeDetails && ledgerEntries.length > 0) {
       text += `*Recent Activity:*\n`;
       ledgerEntries.slice(0, 6).forEach((entry) => {
         const entryDate =
@@ -173,7 +207,11 @@ export function ShareStatementModal({
       text += `💰 *Amount Due:* ${friend.name} owes *${formatCurrency(
         friend.balance,
         currency
-      )}*\n\n`;
+      )}*\n`;
+      if (cleanedUpi) {
+        text += `📲 *UPI ID:* ${cleanedUpi}\n`;
+      }
+      text += `\n`;
     } else {
       text += `💸 *Amount Payable:* ${userName} owes ${
         friend.name
@@ -183,7 +221,31 @@ export function ShareStatementModal({
     text += `🔗 *View complete statement online:*\n${url}`;
 
     return { shareUrl: url, shareText: text };
-  }, [open, shortId, payload, friend, ledgerEntries, currency, userName]);
+  }, [
+    open,
+    shortId,
+    payload,
+    friend,
+    ledgerEntries,
+    includeDetails,
+    cleanedUpi,
+    currency,
+    userName,
+  ]);
+
+  const handleSaveDefaultUpi = async () => {
+    try {
+      setIsSavingUpi(true);
+      await updateUpiId(cleanedUpi || null);
+      toast.success(
+        cleanedUpi ? "Default UPI ID saved" : "Default UPI ID cleared"
+      );
+    } catch {
+      toast.error("Could not save default UPI ID");
+    } finally {
+      setIsSavingUpi(false);
+    }
+  };
 
   const handleCopyLink = async () => {
     try {
@@ -232,6 +294,7 @@ export function ShareStatementModal({
 
   const hasNativeShare =
     typeof navigator !== "undefined" && Boolean(navigator.share);
+  const upiChanged = cleanedUpi !== (userProfile?.upiId || "");
 
   return (
     <Dialog
@@ -240,7 +303,7 @@ export function ShareStatementModal({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent className="w-full max-w-lg rounded-2xl bg-surface border-border p-5 sm:p-6 max-h-[90dvh] flex flex-col gap-4 overflow-hidden">
+      <DialogContent className="w-full max-w-lg rounded-2xl bg-surface border-border p-5 sm:p-6 max-h-[92dvh] flex flex-col gap-3.5 overflow-y-auto">
         <DialogHeader className="border-b border-border pb-3 text-left">
           <div className="flex items-center gap-2.5 pr-6">
             <div className="h-9 w-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0">
@@ -251,14 +314,15 @@ export function ShareStatementModal({
                 Share Summary with {friend.name}
               </DialogTitle>
               <DialogDescription className="text-xs text-foreground-muted mt-0.5">
-                Includes shared transactions &amp; current balance
+                Link stays active for 30 days · No sign-up required for{" "}
+                {friend.name}
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         {/* Balance Preview Card */}
-        <div className="rounded-xl bg-surface-subtle/60 border border-border p-4 flex items-center justify-between gap-3">
+        <div className="rounded-xl bg-surface-subtle/60 border border-border p-3.5 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-mono text-foreground-muted uppercase tracking-wider">
               {friend.balance > 0
@@ -285,12 +349,65 @@ export function ShareStatementModal({
                 <span className="h-2 w-2 rounded-full bg-accent animate-ping motion-reduce:animate-none" />
                 <span>Loading...</span>
               </>
-            ) : (
+            ) : includeDetails ? (
               `${ledgerEntries.length} ${
                 ledgerEntries.length === 1 ? "item" : "items"
               }`
+            ) : (
+              "Balance only"
             )}
           </span>
+        </div>
+
+        {/* Optional UPI ID for Instant Payment when Friend Owes You */}
+        {friend.balance > 0 && (
+          <div className="rounded-xl border border-border bg-surface-subtle/30 p-3 space-y-2">
+            <label
+              htmlFor={upiInputId}
+              className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-foreground-muted"
+            >
+              <Wallet className="h-3.5 w-3.5 text-accent" />
+              <span>UPI ID for Direct Pay Link (Optional)</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id={upiInputId}
+                type="text"
+                autoComplete="off"
+                value={upiDraft}
+                onChange={(e) => setUpiDraft(e.target.value)}
+                placeholder="e.g. name@okaxis"
+                className="flex-1 h-10 rounded-xl border border-border bg-surface px-3 text-sm sm:text-xs font-mono text-foreground placeholder:text-foreground-muted focus:border-accent focus:outline-none"
+              />
+              {upiChanged && (
+                <button
+                  type="button"
+                  onClick={handleSaveDefaultUpi}
+                  disabled={isSavingUpi}
+                  className="h-10 px-3 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-xs font-semibold text-accent transition-colors shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingUpi ? "Saving..." : "Save default"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Privacy Toggle: Full Activity vs Balance Only */}
+        <div className="flex items-center justify-between gap-2 px-1">
+          <label
+            htmlFor={detailsToggleId}
+            className="text-xs text-foreground-muted cursor-pointer select-none"
+          >
+            Include itemized transaction notes
+          </label>
+          <input
+            id={detailsToggleId}
+            type="checkbox"
+            checked={includeDetails}
+            onChange={(e) => setIncludeDetails(e.target.checked)}
+            className="h-4 w-4 accent-amber-600 rounded cursor-pointer"
+          />
         </div>
 
         {/* Message Preview Box */}
@@ -307,7 +424,7 @@ export function ShareStatementModal({
           <div
             role="region"
             aria-labelledby={previewLabelId}
-            className="flex-1 overflow-y-auto rounded-xl bg-surface-subtle/50 border border-border p-3 text-xs font-mono text-foreground whitespace-pre-wrap select-all leading-relaxed max-h-40 sm:max-h-48"
+            className="flex-1 overflow-y-auto rounded-xl bg-surface-subtle/50 border border-border p-3 text-xs font-mono text-foreground whitespace-pre-wrap select-all leading-relaxed max-h-36 sm:max-h-44"
           >
             {isLoading ? (
               <div className="py-6 flex flex-col items-center justify-center gap-2 text-foreground-muted">
